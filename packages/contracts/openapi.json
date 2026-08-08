@@ -1,0 +1,2475 @@
+{
+  "components": {
+    "schemas": {
+      "AgentProgressEvent": {
+        "description": "A single progress event emitted during agent work.\n\nThis is the documented SSE event payload model. Each SSE event carries\na JSON-encoded instance of this model.",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional event-specific payload (never contains prompts, model output, or secrets)",
+            "title": "Data"
+          },
+          "event": {
+            "description": "Event name",
+            "examples": [
+              "job_started",
+              "agent_started",
+              "agent_completed",
+              "job_completed",
+              "job_failed",
+              "heartbeat"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Human-readable progress message",
+            "title": "Message"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "title": "AgentProgressEvent",
+        "type": "object"
+      },
+      "ApiErrorCode": {
+        "description": "Machine-readable error codes.",
+        "enum": [
+          "VALIDATION_ERROR",
+          "INTERNAL_ERROR",
+          "NOT_FOUND",
+          "METHOD_NOT_ALLOWED",
+          "PLAN_NOT_READY",
+          "PLAN_VALIDATION_FAILED",
+          "UNSUPPORTED_GOAL",
+          "PII_DETECTED",
+          "JOB_NOT_FOUND",
+          "JOB_NOT_READY",
+          "JOB_FAILED",
+          "EVALUATION_FAILED",
+          "EVALUATION_TIMEOUT",
+          "REPLAN_FAILED",
+          "REPLAN_VALIDATION_FAILED",
+          "INGESTION_FAILED",
+          "INGESTION_PARTIAL",
+          "UNAUTHORIZED",
+          "FORBIDDEN",
+          "NOT_IMPLEMENTED"
+        ],
+        "title": "ApiErrorCode",
+        "type": "string"
+      },
+      "ApiErrorDetail": {
+        "description": "Structured error detail.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ApiErrorCode",
+            "description": "Machine-readable error code"
+          },
+          "details": {
+            "description": "Per-field validation issues when applicable",
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "message": {
+            "description": "Human-readable error message",
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "default": false,
+            "description": "Whether the request can be retried",
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ApiErrorDetail",
+        "type": "object"
+      },
+      "ApiErrorResponse": {
+        "description": "Standard error response envelope.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorDetail"
+          },
+          "request_id": {
+            "description": "Unique request identifier for debugging",
+            "examples": [
+              "a1b2c3d4e5f6"
+            ],
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ApiErrorResponse",
+        "type": "object"
+      },
+      "BudgetLevel": {
+        "description": "Budget constraint for the project (time/effort, not money).",
+        "enum": [
+          "minimal",
+          "standard",
+          "extensive"
+        ],
+        "title": "BudgetLevel",
+        "type": "string"
+      },
+      "ChecklistItem": {
+        "description": "A single checklist item.",
+        "properties": {
+          "completed": {
+            "default": false,
+            "description": "Whether the item is confirmed complete",
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "label": {
+            "description": "Item label",
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "ChecklistItem",
+        "type": "object"
+      },
+      "ChecklistSubmission": {
+        "description": "Checklist submission.",
+        "properties": {
+          "items": {
+            "description": "Checklist items",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional notes",
+            "title": "Notes"
+          },
+          "type": {
+            "const": "checklist",
+            "default": "checklist",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ChecklistSubmission",
+        "type": "object"
+      },
+      "CodeSubmission": {
+        "description": "Source code submission.",
+        "properties": {
+          "content": {
+            "description": "Source code content",
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Programming language hint",
+            "examples": [
+              "rust"
+            ],
+            "title": "Language"
+          },
+          "type": {
+            "const": "code",
+            "default": "code",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "CodeSubmission",
+        "type": "object"
+      },
+      "CreatePlanAcceptedResponse": {
+        "description": "Response when a plan generation job is accepted.",
+        "properties": {
+          "job_id": {
+            "description": "Job identifier for polling",
+            "examples": [
+              "job_abc123"
+            ],
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "pending",
+            "description": "Initial job status",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "CreatePlanAcceptedResponse",
+        "type": "object"
+      },
+      "CreatePlanRequest": {
+        "additionalProperties": false,
+        "description": "Request to generate a plan from a goal.",
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/GoalIntakeRequest",
+            "description": "Goal description and constraints"
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "title": "CreatePlanRequest",
+        "type": "object"
+      },
+      "DefinitionOfDone": {
+        "description": "Explicit definition of project completion.",
+        "properties": {
+          "measurable_indicators": {
+            "description": "Measurable indicators of completion",
+            "items": {
+              "type": "string"
+            },
+            "title": "Measurable Indicators",
+            "type": "array"
+          },
+          "statement": {
+            "description": "Clear definition of what 'done' means",
+            "minLength": 1,
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement"
+        ],
+        "title": "DefinitionOfDone",
+        "type": "object"
+      },
+      "DependencyChange": {
+        "description": "A dependency change during replan.",
+        "properties": {
+          "added_dependencies": {
+            "description": "New dependencies added",
+            "items": {
+              "type": "string"
+            },
+            "title": "Added Dependencies",
+            "type": "array"
+          },
+          "removed_dependencies": {
+            "description": "Dependencies removed",
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed Dependencies",
+            "type": "array"
+          },
+          "task_id": {
+            "description": "Task whose dependencies changed",
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "DependencyChange",
+        "type": "object"
+      },
+      "EvaluationDimension": {
+        "description": "Score and feedback for a single rubric dimension.",
+        "properties": {
+          "criterion": {
+            "description": "Rubric dimension being scored",
+            "title": "Criterion",
+            "type": "string"
+          },
+          "feedback": {
+            "description": "Specific actionable feedback for this dimension",
+            "title": "Feedback",
+            "type": "string"
+          },
+          "score": {
+            "description": "Score for this dimension",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "weight": {
+            "description": "Weight of this dimension",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "criterion",
+          "score",
+          "weight",
+          "feedback"
+        ],
+        "title": "EvaluationDimension",
+        "type": "object"
+      },
+      "EvaluationIssue": {
+        "description": "A single issue found during evaluation.",
+        "properties": {
+          "description": {
+            "description": "Issue description",
+            "title": "Description",
+            "type": "string"
+          },
+          "severity": {
+            "description": "Issue severity",
+            "enum": [
+              "blocker",
+              "major",
+              "minor",
+              "suggestion"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How to fix the issue",
+            "title": "Suggestion"
+          }
+        },
+        "required": [
+          "severity",
+          "description"
+        ],
+        "title": "EvaluationIssue",
+        "type": "object"
+      },
+      "EvaluationLimitations": {
+        "description": "Known limitations of the evaluation.",
+        "properties": {
+          "automated": {
+            "default": true,
+            "description": "Whether evaluation was automated",
+            "title": "Automated",
+            "type": "boolean"
+          },
+          "limitations": {
+            "description": "Known limitations of this evaluation",
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          }
+        },
+        "title": "EvaluationLimitations",
+        "type": "object"
+      },
+      "EvaluationRequest": {
+        "additionalProperties": false,
+        "description": "Request to evaluate a task submission.",
+        "properties": {
+          "submission": {
+            "description": "User's submission to evaluate",
+            "discriminator": {
+              "mapping": {
+                "checklist": "#/components/schemas/ChecklistSubmission",
+                "code": "#/components/schemas/CodeSubmission",
+                "markdown": "#/components/schemas/MarkdownSubmission",
+                "text": "#/components/schemas/TextSubmission",
+                "url": "#/components/schemas/PublicURLSubmission"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TextSubmission"
+              },
+              {
+                "$ref": "#/components/schemas/MarkdownSubmission"
+              },
+              {
+                "$ref": "#/components/schemas/CodeSubmission"
+              },
+              {
+                "$ref": "#/components/schemas/PublicURLSubmission"
+              },
+              {
+                "$ref": "#/components/schemas/ChecklistSubmission"
+              }
+            ],
+            "title": "Submission"
+          },
+          "task_id": {
+            "description": "Task being evaluated",
+            "examples": [
+              "task_1"
+            ],
+            "minLength": 1,
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "submission"
+        ],
+        "title": "EvaluationRequest",
+        "type": "object"
+      },
+      "EvaluationResponse": {
+        "description": "Response containing an evaluation result.",
+        "properties": {
+          "evaluated_at": {
+            "format": "date-time",
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "evaluation_id": {
+            "description": "Unique evaluation identifier",
+            "examples": [
+              "eval_abc123"
+            ],
+            "title": "Evaluation Id",
+            "type": "string"
+          },
+          "limitations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationLimitations"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Known evaluation limitations"
+          },
+          "result": {
+            "$ref": "#/components/schemas/EvaluationResult",
+            "description": "The evaluation result"
+          },
+          "task_id": {
+            "description": "Task that was evaluated",
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evaluation_id",
+          "task_id",
+          "result"
+        ],
+        "title": "EvaluationResponse",
+        "type": "object"
+      },
+      "EvaluationResult": {
+        "description": "Evaluation result for a task submission.",
+        "properties": {
+          "confidence": {
+            "description": "AI confidence in the evaluation",
+            "examples": [
+              0.85
+            ],
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "dimensions": {
+            "description": "Per-dimension scores and feedback",
+            "items": {
+              "$ref": "#/components/schemas/EvaluationDimension"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "issues": {
+            "description": "Issues found",
+            "items": {
+              "$ref": "#/components/schemas/EvaluationIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "next_action": {
+            "description": "Suggested next action",
+            "examples": [
+              "Proceed to task_4"
+            ],
+            "title": "Next Action",
+            "type": "string"
+          },
+          "overall_score": {
+            "description": "Weighted overall score",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Overall Score",
+            "type": "number"
+          },
+          "revision_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to revise when verdict is 'revise'",
+            "title": "Revision Instructions"
+          },
+          "strengths": {
+            "description": "What was done well",
+            "items": {
+              "type": "string"
+            },
+            "title": "Strengths",
+            "type": "array"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/EvaluationVerdict",
+            "description": "Pass, revise, or skip"
+          }
+        },
+        "required": [
+          "verdict",
+          "overall_score",
+          "dimensions",
+          "next_action",
+          "confidence"
+        ],
+        "title": "EvaluationResult",
+        "type": "object"
+      },
+      "EvaluationRubric": {
+        "description": "Scoring rubric for evaluating task submissions.",
+        "properties": {
+          "dimensions": {
+            "description": "Evaluation dimensions",
+            "items": {
+              "$ref": "#/components/schemas/RubricDimension"
+            },
+            "minItems": 1,
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "pass_score": {
+            "description": "Overall weighted score required to pass",
+            "examples": [
+              0.7
+            ],
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Pass Score",
+            "type": "number"
+          },
+          "scoring_range": {
+            "default": [
+              0.0,
+              1.0
+            ],
+            "description": "Minimum and maximum possible scores",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Scoring Range",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dimensions",
+          "pass_score"
+        ],
+        "title": "EvaluationRubric",
+        "type": "object"
+      },
+      "EvaluationVerdict": {
+        "description": "Final evaluation verdict.",
+        "enum": [
+          "pass",
+          "revise",
+          "skip"
+        ],
+        "title": "EvaluationVerdict",
+        "type": "string"
+      },
+      "ExperienceLevel": {
+        "description": "User self-reported experience level for the goal domain.",
+        "enum": [
+          "beginner",
+          "intermediate",
+          "advanced"
+        ],
+        "title": "ExperienceLevel",
+        "type": "string"
+      },
+      "GoalCategory": {
+        "description": "Supported goal categories.",
+        "enum": [
+          "learning",
+          "writing",
+          "content_creation",
+          "programming",
+          "personal_digital_project",
+          "general_planning"
+        ],
+        "title": "GoalCategory",
+        "type": "string"
+      },
+      "GoalConstraints": {
+        "description": "Optional constraints for plan generation.",
+        "properties": {
+          "additional_notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Additional context for planning",
+            "title": "Additional Notes"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time/effort budget"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional deadline description",
+            "title": "Deadline"
+          },
+          "experience_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExperienceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User experience in this domain"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Desired pace"
+          },
+          "max_tasks": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum number of tasks",
+            "title": "Max Tasks"
+          }
+        },
+        "title": "GoalConstraints",
+        "type": "object"
+      },
+      "GoalIntakeRequest": {
+        "description": "User-submitted goal for plan generation.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalCategory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional category hint; auto-detected when omitted"
+          },
+          "constraints": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalConstraints"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional planning constraints"
+          },
+          "goal": {
+            "description": "Freeform goal description",
+            "examples": [
+              "Learn Rust and build a small CLI tool for managing dotfiles"
+            ],
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Goal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "title": "GoalIntakeRequest",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Health-check response.",
+        "properties": {
+          "status": {
+            "default": "ok",
+            "examples": [
+              "ok"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "IngestionAcceptedResponse": {
+        "description": "Response when an ingestion job is accepted.",
+        "properties": {
+          "job_id": {
+            "description": "Ingestion job identifier",
+            "examples": [
+              "ingest_abc123"
+            ],
+            "title": "Job Id",
+            "type": "string"
+          },
+          "sources_count": {
+            "description": "Number of sources submitted for ingestion",
+            "title": "Sources Count",
+            "type": "integer"
+          },
+          "status": {
+            "default": "accepted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "sources_count"
+        ],
+        "title": "IngestionAcceptedResponse",
+        "type": "object"
+      },
+      "IngestionErrorItem": {
+        "description": "Error for a single source during ingestion.",
+        "properties": {
+          "error": {
+            "description": "Error description",
+            "title": "Error",
+            "type": "string"
+          },
+          "source_id": {
+            "description": "Source that failed",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "error"
+        ],
+        "title": "IngestionErrorItem",
+        "type": "object"
+      },
+      "IngestionRequest": {
+        "additionalProperties": false,
+        "description": "Request to ingest public knowledge sources.",
+        "properties": {
+          "sources": {
+            "description": "Sources to ingest",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeSourceManifest"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "title": "IngestionRequest",
+        "type": "object"
+      },
+      "IngestionResult": {
+        "description": "Result of a knowledge ingestion job.",
+        "properties": {
+          "completed_at": {
+            "format": "date-time",
+            "title": "Completed At",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Per-source errors when partial failure",
+            "items": {
+              "$ref": "#/components/schemas/IngestionErrorItem"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "job_id": {
+            "description": "Ingestion job identifier",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "sources_failed": {
+            "default": 0,
+            "description": "Number of sources that failed",
+            "title": "Sources Failed",
+            "type": "integer"
+          },
+          "sources_ingested": {
+            "description": "Number of sources successfully ingested",
+            "title": "Sources Ingested",
+            "type": "integer"
+          },
+          "status": {
+            "description": "Job status",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "status",
+          "sources_ingested"
+        ],
+        "title": "IngestionResult",
+        "type": "object"
+      },
+      "Intensity": {
+        "description": "Desired pace / intensity for the project.",
+        "enum": [
+          "casual",
+          "moderate",
+          "intensive"
+        ],
+        "title": "Intensity",
+        "type": "string"
+      },
+      "KnowledgeSourceManifest": {
+        "additionalProperties": false,
+        "description": "Metadata for a single curated public knowledge source.",
+        "properties": {
+          "category": {
+            "default": "general",
+            "description": "Content category for filtering",
+            "title": "Category",
+            "type": "string"
+          },
+          "content_hash": {
+            "description": "Hash of the source content (SHA-256 hex)",
+            "examples": [
+              "abc123def456..."
+            ],
+            "minLength": 1,
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "description": "ISO 639-1 language code",
+            "examples": [
+              "en",
+              "zh"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "license_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "License or usage note",
+            "title": "License Note"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publication date when known (ISO 8601 date or year)",
+            "title": "Publication Date"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publisher or author",
+            "title": "Publisher"
+          },
+          "retrieval_date": {
+            "description": "Date the source was retrieved (ISO 8601 date)",
+            "examples": [
+              "2026-07-16"
+            ],
+            "title": "Retrieval Date",
+            "type": "string"
+          },
+          "source_id": {
+            "description": "Stable unique identifier for this source",
+            "examples": [
+              "rust_book_ch1"
+            ],
+            "minLength": 1,
+            "title": "Source Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Source title",
+            "examples": [
+              "The Rust Programming Language"
+            ],
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "format": "uri",
+                "maxLength": 2083,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Public URL of the source",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "source_id",
+          "title",
+          "retrieval_date",
+          "content_hash"
+        ],
+        "title": "KnowledgeSourceManifest",
+        "type": "object"
+      },
+      "MarkdownSubmission": {
+        "description": "Markdown-formatted submission.",
+        "properties": {
+          "content": {
+            "description": "Markdown content",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "type": {
+            "const": "markdown",
+            "default": "markdown",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "MarkdownSubmission",
+        "type": "object"
+      },
+      "NormalizedGoal": {
+        "description": "AI-normalized goal after category detection and refinement.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/GoalCategory",
+            "description": "Detected or confirmed category"
+          },
+          "detected_unsupported": {
+            "default": false,
+            "description": "Whether the goal falls into an unsupported category",
+            "title": "Detected Unsupported",
+            "type": "boolean"
+          },
+          "normalized": {
+            "description": "AI-refined goal statement",
+            "minLength": 1,
+            "title": "Normalized",
+            "type": "string"
+          },
+          "original": {
+            "description": "User's original goal text",
+            "title": "Original",
+            "type": "string"
+          },
+          "unsupported_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Explanation when goal cannot be supported",
+            "title": "Unsupported Reason"
+          }
+        },
+        "required": [
+          "original",
+          "normalized",
+          "category"
+        ],
+        "title": "NormalizedGoal",
+        "type": "object"
+      },
+      "PlanResultResponse": {
+        "description": "Response containing a completed plan.",
+        "properties": {
+          "citations": {
+            "description": "All knowledge sources cited in the plan",
+            "items": {
+              "$ref": "#/components/schemas/SourceCitation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "job_id": {
+            "description": "Job identifier",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/ProjectPlan",
+            "description": "The generated plan"
+          },
+          "status": {
+            "default": "completed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "plan"
+        ],
+        "title": "PlanResultResponse",
+        "type": "object"
+      },
+      "ProjectPlan": {
+        "description": "A complete structured plan for a goal.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "definition_of_done": {
+            "$ref": "#/components/schemas/DefinitionOfDone",
+            "description": "Definition of project completion"
+          },
+          "id": {
+            "description": "Unique plan identifier",
+            "examples": [
+              "plan_abc123"
+            ],
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "normalized_goal": {
+            "$ref": "#/components/schemas/NormalizedGoal",
+            "description": "AI-normalized goal"
+          },
+          "stages": {
+            "description": "Ordered stages",
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "minItems": 1,
+            "title": "Stages",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectStatus",
+            "default": "draft"
+          },
+          "tasks": {
+            "description": "All tasks across all stages",
+            "items": {
+              "$ref": "#/components/schemas/TaskNode"
+            },
+            "minItems": 1,
+            "title": "Tasks",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "normalized_goal",
+          "definition_of_done",
+          "stages",
+          "tasks"
+        ],
+        "title": "ProjectPlan",
+        "type": "object"
+      },
+      "ProjectStatus": {
+        "description": "Overall project status.",
+        "enum": [
+          "draft",
+          "planning",
+          "in_progress",
+          "completed",
+          "abandoned"
+        ],
+        "title": "ProjectStatus",
+        "type": "string"
+      },
+      "PublicURLSubmission": {
+        "description": "Public URL submission.\n\nThe server does NOT fetch or inspect the URL. It is passed as-is to the AI provider.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional description of what the URL contains",
+            "title": "Description"
+          },
+          "type": {
+            "const": "url",
+            "default": "url",
+            "title": "Type",
+            "type": "string"
+          },
+          "url": {
+            "description": "Public URL to submitted work",
+            "format": "uri",
+            "maxLength": 2083,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "PublicURLSubmission",
+        "type": "object"
+      },
+      "ReplanProposal": {
+        "description": "Proposed plan changes for user review.",
+        "properties": {
+          "added_tasks": {
+            "description": "New tasks",
+            "items": {
+              "$ref": "#/components/schemas/TaskAddition"
+            },
+            "title": "Added Tasks",
+            "type": "array"
+          },
+          "citations": {
+            "description": "Knowledge sources cited in the new plan",
+            "items": {
+              "$ref": "#/components/schemas/SourceCitation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "dependency_changes": {
+            "description": "Dependency changes",
+            "items": {
+              "$ref": "#/components/schemas/DependencyChange"
+            },
+            "title": "Dependency Changes",
+            "type": "array"
+          },
+          "modified_tasks": {
+            "description": "Modified tasks",
+            "items": {
+              "$ref": "#/components/schemas/TaskModification"
+            },
+            "title": "Modified Tasks",
+            "type": "array"
+          },
+          "removed_tasks": {
+            "description": "Removed tasks",
+            "items": {
+              "$ref": "#/components/schemas/TaskRemoval"
+            },
+            "title": "Removed Tasks",
+            "type": "array"
+          },
+          "retained_tasks": {
+            "description": "Tasks preserved unchanged",
+            "items": {
+              "$ref": "#/components/schemas/TaskRetainedSummary"
+            },
+            "title": "Retained Tasks",
+            "type": "array"
+          },
+          "summary": {
+            "description": "Human-readable summary of all changes",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "retained_tasks",
+          "summary"
+        ],
+        "title": "ReplanProposal",
+        "type": "object"
+      },
+      "ReplanReason": {
+        "description": "Reason for requesting a replan.",
+        "enum": [
+          "task_failed_repeatedly",
+          "user_requested",
+          "goal_changed",
+          "constraint_changed",
+          "scope_changed"
+        ],
+        "title": "ReplanReason",
+        "type": "string"
+      },
+      "ReplanRequest": {
+        "additionalProperties": false,
+        "description": "Request to regenerate affected future tasks.",
+        "properties": {
+          "description": {
+            "default": "",
+            "description": "User-provided context for the replan",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "plan_id": {
+            "description": "Plan to replan",
+            "examples": [
+              "plan_abc123"
+            ],
+            "minLength": 1,
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "preserve_task_ids": {
+            "description": "Task IDs that must be preserved unchanged",
+            "items": {
+              "type": "string"
+            },
+            "title": "Preserve Task Ids",
+            "type": "array"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReplanReason",
+            "description": "Why replanning was triggered"
+          }
+        },
+        "required": [
+          "plan_id",
+          "reason"
+        ],
+        "title": "ReplanRequest",
+        "type": "object"
+      },
+      "ReplanResponse": {
+        "description": "Response containing a replan proposal.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "plan_id": {
+            "description": "Plan that was replanned",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ReplanProposal",
+            "description": "Proposed changes for user review"
+          }
+        },
+        "required": [
+          "plan_id",
+          "proposal"
+        ],
+        "title": "ReplanResponse",
+        "type": "object"
+      },
+      "RubricDimension": {
+        "description": "A single evaluation dimension within a rubric.",
+        "properties": {
+          "criterion": {
+            "description": "What is being evaluated",
+            "examples": [
+              "Correctness"
+            ],
+            "minLength": 1,
+            "title": "Criterion",
+            "type": "string"
+          },
+          "description": {
+            "description": "How this dimension is evaluated",
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "pass_threshold": {
+            "default": 0.6,
+            "description": "Minimum score to pass this dimension",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Pass Threshold",
+            "type": "number"
+          },
+          "weight": {
+            "description": "Relative weight of this dimension (0–1]",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "criterion",
+          "weight",
+          "description"
+        ],
+        "title": "RubricDimension",
+        "type": "object"
+      },
+      "SourceCitation": {
+        "description": "Citation for a knowledge source used in a plan or evaluation.",
+        "properties": {
+          "content_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hash of the source content at retrieval time",
+            "title": "Content Hash"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Relevant excerpt from the source",
+            "title": "Excerpt"
+          },
+          "license_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "License or usage note",
+            "title": "License Note"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publication date when known",
+            "title": "Publication Date"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publisher or author name",
+            "title": "Publisher"
+          },
+          "retrieval_date": {
+            "description": "Date the source was retrieved",
+            "title": "Retrieval Date",
+            "type": "string"
+          },
+          "source_id": {
+            "description": "Stable source identifier",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Source title",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Public URL of the source",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "source_id",
+          "title",
+          "retrieval_date"
+        ],
+        "title": "SourceCitation",
+        "type": "object"
+      },
+      "Stage": {
+        "description": "A stage groups ordered tasks within a plan.",
+        "properties": {
+          "description": {
+            "default": "",
+            "description": "Stage description",
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "description": "Unique stage identifier",
+            "examples": [
+              "stage_1"
+            ],
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "order": {
+            "description": "Deterministic order within the plan",
+            "minimum": 0.0,
+            "title": "Order",
+            "type": "integer"
+          },
+          "title": {
+            "description": "Stage title",
+            "examples": [
+              "Foundations"
+            ],
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "order"
+        ],
+        "title": "Stage",
+        "type": "object"
+      },
+      "SubmissionType": {
+        "description": "Types of work a user can submit for a task.",
+        "enum": [
+          "text",
+          "markdown",
+          "code",
+          "url",
+          "checklist"
+        ],
+        "title": "SubmissionType",
+        "type": "string"
+      },
+      "TaskAddition": {
+        "description": "A new task added during replan.",
+        "properties": {
+          "dependencies": {
+            "description": "Task dependencies",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "reason": {
+            "description": "Why this task was added",
+            "title": "Reason",
+            "type": "string"
+          },
+          "stage_id": {
+            "description": "Stage the task belongs to",
+            "title": "Stage Id",
+            "type": "string"
+          },
+          "task_id": {
+            "description": "ID of the new task",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "New task title",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "title",
+          "stage_id",
+          "reason"
+        ],
+        "title": "TaskAddition",
+        "type": "object"
+      },
+      "TaskModification": {
+        "description": "A modified task in the replan.",
+        "properties": {
+          "changes_summary": {
+            "description": "Summary of what changed and why",
+            "title": "Changes Summary",
+            "type": "string"
+          },
+          "new_title": {
+            "description": "New task title",
+            "title": "New Title",
+            "type": "string"
+          },
+          "original_title": {
+            "description": "Original task title",
+            "title": "Original Title",
+            "type": "string"
+          },
+          "task_id": {
+            "description": "ID of the modified task",
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "original_title",
+          "new_title",
+          "changes_summary"
+        ],
+        "title": "TaskModification",
+        "type": "object"
+      },
+      "TaskNode": {
+        "description": "A single actionable task within a plan.",
+        "properties": {
+          "acceptance_criteria": {
+            "description": "Non-empty acceptance criteria",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Acceptance Criteria",
+            "type": "array"
+          },
+          "citations": {
+            "description": "Knowledge sources cited in task generation",
+            "items": {
+              "$ref": "#/components/schemas/SourceCitation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "dependencies": {
+            "description": "IDs of tasks that must be completed before this task",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "description": {
+            "description": "Detailed task description",
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "estimated_effort_minutes": {
+            "description": "Estimated effort in minutes (max 8 hours)",
+            "exclusiveMinimum": 0.0,
+            "maximum": 480.0,
+            "title": "Estimated Effort Minutes",
+            "type": "integer"
+          },
+          "evaluation_rubric": {
+            "$ref": "#/components/schemas/EvaluationRubric",
+            "description": "Rubric for evaluating this task"
+          },
+          "id": {
+            "description": "Unique task identifier",
+            "examples": [
+              "task_1"
+            ],
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "stage_id": {
+            "description": "ID of the parent stage",
+            "minLength": 1,
+            "title": "Stage Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus",
+            "default": "locked",
+            "description": "Current task status"
+          },
+          "submission_type": {
+            "$ref": "#/components/schemas/SubmissionType",
+            "description": "Expected submission format"
+          },
+          "title": {
+            "description": "Task title",
+            "examples": [
+              "Install Rust toolchain"
+            ],
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stage_id",
+          "title",
+          "description",
+          "estimated_effort_minutes",
+          "submission_type",
+          "acceptance_criteria",
+          "evaluation_rubric"
+        ],
+        "title": "TaskNode",
+        "type": "object"
+      },
+      "TaskRemoval": {
+        "description": "A task removed during replan.",
+        "properties": {
+          "reason": {
+            "description": "Why this task was removed",
+            "title": "Reason",
+            "type": "string"
+          },
+          "task_id": {
+            "description": "ID of the removed task",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Title of the removed task",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "title",
+          "reason"
+        ],
+        "title": "TaskRemoval",
+        "type": "object"
+      },
+      "TaskRetainedSummary": {
+        "description": "Summary of a task that was preserved during replanning.",
+        "properties": {
+          "passed": {
+            "description": "Whether the task had passed",
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Task status at time of replan",
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "description": "Preserved task ID",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Task title",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "title",
+          "status",
+          "passed"
+        ],
+        "title": "TaskRetainedSummary",
+        "type": "object"
+      },
+      "TaskStatus": {
+        "description": "Status of a single task within a plan.",
+        "enum": [
+          "locked",
+          "available",
+          "in_progress",
+          "submitted",
+          "passed",
+          "revise",
+          "skipped"
+        ],
+        "title": "TaskStatus",
+        "type": "string"
+      },
+      "TextSubmission": {
+        "description": "Plain text submission.",
+        "properties": {
+          "content": {
+            "description": "Plain text content",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "type": {
+            "const": "text",
+            "default": "text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "TextSubmission",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationIssue": {
+        "description": "A single validation problem.",
+        "properties": {
+          "code": {
+            "description": "Machine-readable issue code",
+            "examples": [
+              "missing_field"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "field": {
+            "description": "JSON path or field name that failed validation",
+            "examples": [
+              "stages[0].title"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "description": "Human-readable description",
+            "examples": [
+              "Stage title is required."
+            ],
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "code",
+          "message"
+        ],
+        "title": "ValidationIssue",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Anonymous goal-to-plan execution API.\n\nTurn goals into structured plans, submit work for AI evaluation, and adapt plans as you progress — all without an account.\n\n## Contract ownership\nThis OpenAPI schema is the **canonical source** for all API contracts. TypeScript types are generated from this schema — never edited manually.\n\n## Authentication\nNo user authentication is required. Admin endpoints require an `X-Admin-Token` header.\n\n## Privacy\nUser goals, plans, submissions, and evaluations are never persisted on the server. See the `/privacy` page and `docs/PRIVACY.md`.",
+    "title": "DoneAI API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/admin/knowledge/ingest": {
+      "post": {
+        "description": "Admin-protected endpoint for ingesting curated public knowledge sources. Sources are chunked, embedded, and stored in the vector database for retrieval during plan generation. Requires a valid admin token in the `X-Admin-Token` header.",
+        "operationId": "ingest_knowledge",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Admin-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Admin-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionAcceptedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid manifest"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid admin token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not yet implemented"
+          }
+        },
+        "summary": "Ingest curated public knowledge sources",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/evaluations": {
+      "post": {
+        "description": "Submit work for rubric-based AI evaluation. The evaluation includes per-dimension scores, strengths, issues, and a final verdict (pass, revise, or skip). Supports text, markdown, code, URL, and checklist submissions via a discriminated union on the `type` field.",
+        "operationId": "evaluate_submission",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid submission"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error in submission"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not yet implemented"
+          }
+        },
+        "summary": "Evaluate a task submission",
+        "tags": [
+          "evaluations"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/events": {
+      "get": {
+        "description": "Server-Sent Events stream for job progress.\n\nAllowed event names: `job_accepted`, `job_started`, `agent_started`, `agent_completed`, `validation_started`, `job_completed`, `job_failed`.\n\nChain-of-thought, hidden reasoning, raw prompts, and full model output are never exposed through this stream.",
+        "operationId": "stream_job_events",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/event-stream": {}
+            },
+            "description": "SSE event stream of AgentProgressEvent payloads"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Job not found"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Job expired"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not yet implemented"
+          }
+        },
+        "summary": "Stream job progress events",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/result": {
+      "get": {
+        "description": "Retrieve the result of a completed job. Returns the generated plan when the job has completed successfully. Returns a structured error when the job is still pending, running, or has failed.",
+        "operationId": "get_job_result",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResultResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Job not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Job not yet ready"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Job expired"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not yet implemented"
+          }
+        },
+        "summary": "Get job result",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/plans": {
+      "post": {
+        "description": "Submit a goal description and optional constraints. The endpoint returns a job identifier for polling plan generation progress. When the job completes, the generated plan includes ordered stages, tasks with dependencies, acceptance criteria, evaluation rubrics, and knowledge citations.",
+        "operationId": "create_plan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatePlanAcceptedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid goal or constraints"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported goal detected"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not yet implemented"
+          }
+        },
+        "summary": "Create a plan from a goal",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/api/v1/replans": {
+      "post": {
+        "description": "Regenerate affected future tasks while preserving completed work. Returns a replan proposal showing retained, modified, added, and removed tasks. Completed/passed tasks are never modified. The user must review and accept the proposal before changes take effect.",
+        "operationId": "request_replan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplanResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid replan request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Plan state conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed in replan proposal"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not yet implemented"
+          }
+        },
+        "summary": "Request a plan revision",
+        "tags": [
+          "replans"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Return service health status. Returns HTTP 200 when the service is running.",
+        "operationId": "health_check",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health check",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Service health",
+      "name": "health"
+    },
+    {
+      "description": "Goal-to-plan generation. Submit a goal, receive a structured plan.",
+      "name": "plans"
+    },
+    {
+      "description": "Async job status and streaming progress events.",
+      "name": "jobs"
+    },
+    {
+      "description": "Rubric-based task submission evaluation.",
+      "name": "evaluations"
+    },
+    {
+      "description": "Adaptive replanning — regenerate future tasks, preserve completed work.",
+      "name": "replans"
+    },
+    {
+      "description": "Admin-protected endpoints for knowledge management.",
+      "name": "admin"
+    }
+  ]
+}

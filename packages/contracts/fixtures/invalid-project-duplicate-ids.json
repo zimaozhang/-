@@ -1,0 +1,62 @@
+{
+  "id": "proj_dup",
+  "plan": {
+    "schemaVersion": 1,
+    "id": "plan_dup",
+    "goal": "Test duplicate IDs",
+    "normalizedGoal": "Test duplicate IDs",
+    "category": "general_planning",
+    "definitionOfDone": "Test passes",
+    "stages": [
+      { "id": "stage_1", "title": "Stage 1", "description": "", "order": 0 }
+    ],
+    "tasks": [
+      {
+        "id": "task_1",
+        "stageId": "stage_1",
+        "title": "Task 1",
+        "description": "First task",
+        "dependencies": [],
+        "estimatedEffortMinutes": 30,
+        "submissionType": "text",
+        "acceptanceCriteria": ["Complete task"],
+        "evaluationRubric": {
+          "dimensions": [
+            { "criterion": "Done", "weight": 1.0, "description": "Is it done", "passThreshold": 0.6 }
+          ],
+          "passScore": 0.7,
+          "scoringRange": [0, 1]
+        },
+        "status": "available",
+        "submission": null,
+        "evaluation": null
+      },
+      {
+        "id": "task_1",
+        "stageId": "stage_1",
+        "title": "Task 1 Duplicate",
+        "description": "Duplicate task ID",
+        "dependencies": [],
+        "estimatedEffortMinutes": 30,
+        "submissionType": "text",
+        "acceptanceCriteria": ["Complete task"],
+        "evaluationRubric": {
+          "dimensions": [
+            { "criterion": "Done", "weight": 1.0, "description": "Is it done", "passThreshold": 0.6 }
+          ],
+          "passScore": 0.7,
+          "scoringRange": [0, 1]
+        },
+        "status": "available",
+        "submission": null,
+        "evaluation": null
+      }
+    ],
+    "status": "draft",
+    "createdAt": "2026-07-16T10:30:00Z",
+    "updatedAt": "2026-07-16T10:30:00Z",
+    "completedAt": null
+  },
+  "createdAt": "2026-07-16T10:30:00Z",
+  "updatedAt": "2026-07-16T10:30:00Z"
+}

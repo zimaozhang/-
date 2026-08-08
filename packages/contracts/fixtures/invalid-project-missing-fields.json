@@ -1,0 +1,17 @@
+{
+  "id": "proj_missing",
+  "plan": {
+    "id": "plan_missing",
+    "goal": "Learn something",
+    "normalizedGoal": "Learn something",
+    "category": "learning",
+    "stages": [],
+    "tasks": [],
+    "status": "draft",
+    "createdAt": "2026-07-16T10:30:00Z",
+    "updatedAt": "2026-07-16T10:30:00Z",
+    "completedAt": null
+  },
+  "createdAt": "2026-07-16T10:30:00Z",
+  "updatedAt": "2026-07-16T10:30:00Z"
+}

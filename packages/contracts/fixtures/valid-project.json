@@ -1,0 +1,118 @@
+{
+  "id": "proj_7a3b2c1d",
+  "plan": {
+    "schemaVersion": 1,
+    "id": "plan_9f4e5d6c",
+    "goal": "Learn Rust and build a small CLI tool for managing dotfiles",
+    "normalizedGoal": "Learn Rust fundamentals and build a CLI dotfile manager",
+    "category": "programming",
+    "definitionOfDone": "A working CLI tool that can backup, restore, and list dotfiles. All tests pass.",
+    "stages": [
+      {
+        "id": "stage_1",
+        "title": "Learn Rust Basics",
+        "description": "Rust language fundamentals",
+        "order": 0
+      },
+      {
+        "id": "stage_2",
+        "title": "Build the CLI",
+        "description": "Implement the dotfile manager",
+        "order": 1
+      }
+    ],
+    "tasks": [
+      {
+        "id": "task_1",
+        "stageId": "stage_1",
+        "title": "Set up Rust toolchain",
+        "description": "Install rustup, cargo, and configure editor",
+        "dependencies": [],
+        "estimatedEffortMinutes": 30,
+        "submissionType": "checklist",
+        "acceptanceCriteria": ["Rustup installed", "cargo --version works", "Editor has rust-analyzer"],
+        "evaluationRubric": {
+          "dimensions": [
+            { "criterion": "Completeness", "weight": 0.5, "description": "All checkpoints met", "passThreshold": 0.6 },
+            { "criterion": "Verification", "weight": 0.5, "description": "Commands verified", "passThreshold": 0.6 }
+          ],
+          "passScore": 0.7,
+          "scoringRange": [0, 1]
+        },
+        "status": "available",
+        "submission": null,
+        "evaluation": null
+      },
+      {
+        "id": "task_2",
+        "stageId": "stage_1",
+        "title": "Complete Rust book chapters 1-6",
+        "description": "Read and do exercises for ownership, borrowing, structs, enums",
+        "dependencies": ["task_1"],
+        "estimatedEffortMinutes": 240,
+        "submissionType": "text",
+        "acceptanceCriteria": ["Summary of each chapter", "All exercises completed"],
+        "evaluationRubric": {
+          "dimensions": [
+            { "criterion": "Understanding", "weight": 0.6, "description": "Demonstrates understanding of concepts", "passThreshold": 0.6 },
+            { "criterion": "Completeness", "weight": 0.4, "description": "All chapters covered", "passThreshold": 0.6 }
+          ],
+          "passScore": 0.7,
+          "scoringRange": [0, 1]
+        },
+        "status": "locked",
+        "submission": null,
+        "evaluation": null
+      },
+      {
+        "id": "task_3",
+        "stageId": "stage_2",
+        "title": "Design CLI interface",
+        "description": "Define commands, flags, and output format",
+        "dependencies": ["task_2"],
+        "estimatedEffortMinutes": 60,
+        "submissionType": "markdown",
+        "acceptanceCriteria": ["Command list documented", "Output format specified"],
+        "evaluationRubric": {
+          "dimensions": [
+            { "criterion": "Clarity", "weight": 0.4, "description": "Interface is clearly documented", "passThreshold": 0.6 },
+            { "criterion": "Completeness", "weight": 0.6, "description": "All required commands covered", "passThreshold": 0.6 }
+          ],
+          "passScore": 0.7,
+          "scoringRange": [0, 1]
+        },
+        "status": "locked",
+        "submission": null,
+        "evaluation": null
+      },
+      {
+        "id": "task_4",
+        "stageId": "stage_2",
+        "title": "Implement the dotfile manager",
+        "description": "Write the Rust code for backup, restore, and list",
+        "dependencies": ["task_3"],
+        "estimatedEffortMinutes": 300,
+        "submissionType": "code",
+        "acceptanceCriteria": ["Backup works", "Restore works", "List works", "Tests pass"],
+        "evaluationRubric": {
+          "dimensions": [
+            { "criterion": "Correctness", "weight": 0.5, "description": "All operations work correctly", "passThreshold": 0.6 },
+            { "criterion": "Code Quality", "weight": 0.3, "description": "Clean, idiomatic Rust", "passThreshold": 0.6 },
+            { "criterion": "Testing", "weight": 0.2, "description": "Adequate test coverage", "passThreshold": 0.6 }
+          ],
+          "passScore": 0.7,
+          "scoringRange": [0, 1]
+        },
+        "status": "locked",
+        "submission": null,
+        "evaluation": null
+      }
+    ],
+    "status": "draft",
+    "createdAt": "2026-07-16T10:30:00Z",
+    "updatedAt": "2026-07-16T10:30:00Z",
+    "completedAt": null
+  },
+  "createdAt": "2026-07-16T10:30:00Z",
+  "updatedAt": "2026-07-16T10:30:00Z"
+}

@@ -1,0 +1,59 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+.next/
+dist/
+build/
+*.pyc
+__pycache__/
+*.egg-info/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+coverage/
+.coverage
+htmlcov/
+playwright-report/
+test-results/
+
+# Docker
+docker-data/
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Logs
+*.log
+
+# Temporary files
+tmp/
+temp/
+
+# Contracts generated output
+packages/contracts/src/generated/
+
+# TypeScript incremental builds
+*.tsbuildinfo
+
+# Debug
+*.pem
+*.key

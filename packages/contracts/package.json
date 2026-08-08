@@ -1,0 +1,22 @@
+{
+  "name": "@doneai/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "generate": "npx openapi-typescript openapi.json -o src/generated/api.ts",
+    "check": "npx openapi-typescript openapi.json -o src/generated/api.ts --check",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'No linter configured for contracts package'",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}
