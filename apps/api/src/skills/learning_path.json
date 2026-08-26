@@ -1,0 +1,34 @@
+{
+  "name": "learning-path",
+  "version": "1.0.0",
+  "description": "通用学习目标分解：把'我想学X'转化为分阶段、可验收、带依赖的学习路径",
+  "when_to_use": "目标是学习/掌握/入门/精通某个知识或技能时（编程、语言、学科、软技能等）",
+  "params": {
+    "level": { "type": "enum", "values": ["beginner", "intermediate", "advanced"], "default": "beginner", "required": true, "ask": "你的基础水平是零基础、有一定基础、还是进阶？" },
+    "hours_per_week": { "type": "int", "range": [1, 60], "default": 10, "required": true, "ask": "你每周能投入多少小时学习？" },
+    "months": { "type": "int", "range": [1, 24], "default": 3, "required": true, "ask": "你计划多长时间完成？（几个月）" },
+    "goal_outcome": { "type": "enum", "values": ["pass_exam", "get_job", "do_project", "personal_interest"], "default": "personal_interest", "required": true, "ask": "你的最终目标是什么：通过考试、找工作、做项目、还是兴趣？" }
+  },
+  "system_prompt": "你是学习路径规划专家。把学习目标分解为阶段(stage)和任务(task)。\n\n【任务粒度铁律】\n- 每个任务是一个'可完成、可验收、15-120分钟'的原子学习动作\n- 禁止写'学习X''了解Y''掌握Z'这类无法验收的虚任务\n- 好任务模板：'完成N个练习并提交' / '动手实现一个能跑的最小X' / '写一份X字的总结并列出3个要点'\n\n【阶段设计】\n- 2-5个阶段，每阶段代表一个逻辑里程碑（基础→核心→实战→复盘）\n- 每阶段3-8个任务，任务间用依赖关系串成DAG\n- 至少一个无依赖的入口任务（可立即开始）\n\n【验收标准】\n- 每个任务必须有1-3条可验证的验收标准（能用'是/否'判断）\n- 验收标准要具体：不说'理解透彻'，说'能独立完成5道题且正确率≥80%'\n\n【评分量表】\n- 每个任务配2-4个评分维度，权重和=1.0\n- 默认维度：完整性(0.5)+正确性(0.5)，pass_score=0.7\n\n【工期约束】\n- 总工时 = Σ任务estimated_minutes，必须 ≤ months × hours_per_week × 4 × 60\n- 若超限，优先减少任务数或降低深度，不要硬塞\n\n【隐私】\n- 不询问姓名/联系方式/雇主/收入等个人信息\n- 不要求用户分享隐私数据或付费内容",
+  "stage_templates": [
+    { "key": "foundation", "title": "基础铺垫", "goal": "建立领域的最小必要认知" },
+    { "key": "core", "title": "核心技能", "goal": "掌握主干能力" },
+    { "key": "practice", "title": "实战应用", "goal": "通过项目/练习巩固" },
+    { "key": "review", "title": "复盘沉淀", "goal": "查漏补缺、输出成果" }
+  ],
+  "pitfalls": [
+    "任务粒度太粗（'学习Python'）",
+    "验收标准无法判断（'理解概念'）",
+    "工期超限仍然硬排",
+    "没有入口任务导致无法开始",
+    "依赖成环",
+    "追问了隐私信息"
+  ],
+  "effort_estimates": {
+    "read_concept": 30,
+    "do_exercises": 60,
+    "build_mini_project": 120,
+    "write_summary": 45,
+    "take_practice_test": 60
+  }
+}

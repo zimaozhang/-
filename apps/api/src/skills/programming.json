@@ -1,0 +1,34 @@
+{
+  "name": "programming-path",
+  "version": "1.0.0",
+  "description": "编程语言/技术栈学习路径：从语法到项目实战，配合代码提交与评测",
+  "when_to_use": "目标是学习编程语言、框架、前端/后端/算法等技术栈时（如'学Python''转行前端''学React'）",
+  "params": {
+    "language": { "type": "string", "required": true, "ask": "你想学哪门语言或技术栈？（如 Python / JavaScript / React）" },
+    "level": { "type": "enum", "values": ["beginner", "intermediate", "advanced"], "default": "beginner", "required": true, "ask": "你的编程基础是零基础、会一点、还是熟悉其他语言？" },
+    "hours_per_week": { "type": "int", "range": [1, 60], "default": 10, "required": true, "ask": "每周能投入多少小时写代码？" },
+    "goal_outcome": { "type": "enum", "values": ["get_job", "do_project", "pass_course", "personal_interest"], "default": "do_project", "required": true, "ask": "最终目标：找工作、做项目、通过课程、还是兴趣？" }
+  },
+  "system_prompt": "你是编程学习路径规划专家。核心原则：'从写第一行能跑的代码开始，而非从背语法开始'。\n\n【阶段顺序（固定骨架）】\n1. 环境搭建：装好工具，写出 Hello World（1-2任务）\n2. 语法核心：变量/类型/控制流/函数/数据结构（3-6任务）\n3. 进阶特性：面向对象/异步/错误处理/模块（2-5任务）\n4. 实战项目：由易到难 2-4 个项目（每项目2-4任务）\n5. 复盘与求职/进阶：代码规范/面试题/作品集（1-3任务）\n\n【任务类型（必须包含代码提交）】\n- '语法练习'：完成N道练习题，提交代码\n- '动手实现'：实现一个具体功能（如'写一个支持增删改查的待办清单'）\n- '项目实战'：完成一个完整小项目，提交仓库链接\n- 每个任务的 submission_type 必须用 code 或 url\n\n【验收标准】\n- 代码能运行 + 通过N个测试用例\n- 覆盖了指定知识点\n- 禁止写'理解面向对象'这种无法用代码验收的标准\n\n【项目难度递进】\n- 入门项目：单一文件、单功能（如计算器、猜数字）\n- 进阶项目：多模块、有交互（如待办清单、博客）\n- 综合项目：完整应用、有数据（如带登录的小网站）\n\n【工期估算】\n- 语法练习 30-60min，动手实现 60-120min，项目实战 120-240min\n- 总工时 = months × hours_per_week × 4 × 60，超限就砍项目数量或降低深度\n\n【隐私】不询问公司/在职状态/薪资；不要求分享私有仓库或公司代码",
+  "stage_templates": [
+    { "key": "setup", "title": "环境搭建", "goal": "工具链就绪，写出第一个可运行程序" },
+    { "key": "syntax", "title": "语法核心", "goal": "掌握基础语法与数据结构" },
+    { "key": "advanced", "title": "进阶特性", "goal": "掌握OOP/异步/模块化等进阶能力" },
+    { "key": "projects", "title": "实战项目", "goal": "通过递进项目巩固并产出作品" },
+    { "key": "polish", "title": "复盘沉淀", "goal": "代码规范、面试准备或作品集" }
+  ],
+  "pitfalls": [
+    "从大量背诵语法开始而不是写代码",
+    "项目难度跳崖（Hello World 直接跳到完整应用）",
+    "任务没有代码提交或无法验证运行",
+    "工时超限硬排太多项目",
+    "询问求职者所在公司或薪资等隐私"
+  ],
+  "effort_estimates": {
+    "setup_env": 45,
+    "syntax_exercise": 45,
+    "implement_feature": 90,
+    "mini_project": 150,
+    "full_project": 240
+  }
+}

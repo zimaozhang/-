@@ -48,6 +48,10 @@ env/
 tmp/
 temp/
 
+# Knowledge ingestion artifacts (cloned sources + chunk caches, reproducible)
+knowledge/raw/
+knowledge/cache/
+
 # Contracts generated output
 packages/contracts/src/generated/
 

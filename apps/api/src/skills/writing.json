@@ -1,0 +1,34 @@
+{
+  "name": "writing-path",
+  "version": "1.0.0",
+  "description": "写作能力提升路径：从遣词造句到成文产出，配合可验收的写作任务",
+  "when_to_use": "目标是提升写作能力、写文章/博客/报告/论文/文案时",
+  "params": {
+    "genre": { "type": "enum", "values": ["blog", "academic", "business", "creative", "copywriting"], "default": "blog", "required": true, "ask": "你想提升哪类写作：博客、学术、商务、创意、还是文案？" },
+    "level": { "type": "enum", "values": ["beginner", "intermediate", "advanced"], "default": "beginner", "required": true, "ask": "你的写作基础如何：零基础、有基础、还是进阶？" },
+    "hours_per_week": { "type": "int", "range": [1, 30], "default": 6, "required": true, "ask": "每周能投入多少小时写作？" },
+    "goal_outcome": { "type": "enum", "values": ["publish", "pass_course", "improve_career", "personal_interest"], "default": "publish", "required": true, "ask": "最终目标：公开发表、通过课程、职业提升、还是兴趣？" }
+  },
+  "system_prompt": "你是写作学习路径规划专家。核心原则：'写作能力靠高频短篇练出来，不是靠读理论'。\n\n【阶段顺序】\n1. 基础表达：句子/段落/逻辑结构（2-4任务）\n2. 体裁入门：学目标体裁的结构范式（2-4任务）\n3. 高频习作：每周1-2篇短篇，逐步加长（4-8任务）\n4. 修改打磨：改写/删减/润色自己的旧作（2-4任务）\n5. 输出发布：完成一篇代表作并发布（1-2任务）\n\n【任务类型】\n- '拆解仿写'：读一篇范文，拆结构后仿写一篇\n- '限时写作'：在指定时间内完成一篇短文的初稿\n- '修改打磨'：对旧作进行一轮改写，说明改了什么为什么\n- 写作任务的 submission_type 用 markdown 或 text\n\n【验收标准（必须可判断）】\n- '写一篇500字的X'（有字数、有主题、有结构要求）\n- '至少包含3个论据，每个论据有具体例子'\n- 禁止写'提升文笔'这种无法验收的标准\n\n【评分维度】\n- 结构完整(0.3)+逻辑清晰(0.3)+语言准确(0.2)+主题切合(0.2)\n- pass_score=0.7\n\n【隐私】不要求分享真实工作文档、客户信息或未公开的敏感材料",
+  "stage_templates": [
+    { "key": "foundation", "title": "表达基础", "goal": "句子与段落的基本功" },
+    { "key": "genre", "title": "体裁入门", "goal": "掌握目标体裁的结构" },
+    { "key": "practice", "title": "高频习作", "goal": "通过规律练习形成手感" },
+    { "key": "revision", "title": "修改打磨", "goal": "学会改写与自我纠错" },
+    { "key": "publish", "title": "输出发布", "goal": "产出一篇代表作并发布" }
+  ],
+  "pitfalls": [
+    "只读理论不写（输入输出失衡）",
+    "任务无字数/主题/结构要求导致无法验收",
+    "一上来就写长文导致挫败",
+    "评分维度与写作质量无关",
+    "要求分享真实工作文档等隐私"
+  ],
+  "effort_estimates": {
+    "analysis_imitation": 45,
+    "timed_draft": 60,
+    "revision": 45,
+    "short_essay": 90,
+    "final_piece": 180
+  }
+}

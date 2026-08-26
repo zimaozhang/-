@@ -1,0 +1,157 @@
+{
+  "version": "1.0.0",
+  "description": "学习路径 Agent 的知识库来源清单。全部为免费、开源、许可宽松的官方文档与公开课程大纲。",
+  "license_note": "仅收录 CC-BY / MIT / PSF / BSD 等许可宽松的官方源；不爬取付费课程、电子书或第三方转载站。",
+  "sources": [
+    {
+      "id": "mdn-web-docs",
+      "title": "MDN Web Docs",
+      "publisher": "Mozilla",
+      "homepage": "https://developer.mozilla.org",
+      "clone_url": "https://github.com/mdn/content.git",
+      "license": "CC-BY-SA 2.5",
+      "category": "programming",
+      "topics": ["html", "css", "javascript", "web"],
+      "language": "zh",
+      "note": "HTML/CSS/JS 权威事实性文档，结构化标题清晰，适合 chunking"
+    },
+    {
+      "id": "python-tutorial",
+      "title": "Python 官方教程",
+      "publisher": "Python Software Foundation",
+      "homepage": "https://docs.python.org/zh-cn/3/tutorial/",
+      "clone_url": "https://github.com/python/cpython.git",
+      "license": "PSF-2.0",
+      "category": "programming",
+      "topics": ["python", "programming"],
+      "language": "zh",
+      "note": "clone 后取 Doc/tutorial 与 Doc/library 目录"
+    },
+    {
+      "id": "react-docs",
+      "title": "React 官方文档",
+      "publisher": "React / Vercel",
+      "homepage": "https://react.dev",
+      "clone_url": "https://github.com/reactjs/react.dev.git",
+      "license": "CC-BY-4.0 / MIT",
+      "category": "programming",
+      "topics": ["react", "frontend", "javascript"],
+      "language": "zh",
+      "note": "Quick Start + Learn 章节是学习路径骨架的权威来源"
+    },
+    {
+      "id": "vue-docs",
+      "title": "Vue.js 官方文档",
+      "publisher": "Vue.js",
+      "homepage": "https://cn.vuejs.org",
+      "clone_url": "https://github.com/vuejs/docs.git",
+      "license": "CC-BY-NC-SA-4.0",
+      "category": "programming",
+      "topics": ["vue", "frontend", "javascript"],
+      "language": "zh",
+      "note": "教程 + 深入组件 + 进阶章节结构清晰"
+    },
+    {
+      "id": "freecodecamp-curriculum",
+      "title": "freeCodeCamp 课程大纲",
+      "publisher": "freeCodeCamp",
+      "homepage": "https://www.freecodecamp.org",
+      "clone_url": "https://github.com/freeCodeCamp/freeCodeCamp.git",
+      "license": "BSD-3-Clause",
+      "category": "programming",
+      "topics": ["fullstack", "curriculum"],
+      "language": "en",
+      "note": "取 curriculum/ 下的课程 json，是现成的任务分解范本（syllabus）"
+    },
+    {
+      "id": "theodinproject",
+      "title": "The Odin Project 课程大纲",
+      "publisher": "The Odin Project",
+      "homepage": "https://www.theodinproject.com",
+      "clone_url": "https://github.com/TheOdinProject/curriculum.git",
+      "license": "MIT",
+      "category": "programming",
+      "topics": ["web", "curriculum", "fullstack"],
+      "language": "en",
+      "note": "Web 开发从零到就业的完整项目驱动学习路径"
+    },
+    {
+      "id": "rust-book",
+      "title": "Rust 语言圣经 (The Rust Book)",
+      "publisher": "Rust 社区",
+      "homepage": "https://doc.rust-lang.org/book/",
+      "clone_url": "https://github.com/rust-lang/book.git",
+      "license": "MIT / Apache-2.0",
+      "category": "programming",
+      "topics": ["rust", "systems"],
+      "language": "en",
+      "note": "章节递进式，天然适合做学习路径参考"
+    },
+    {
+      "id": "go-tour",
+      "title": "Go 语言官方指南",
+      "publisher": "Google / Go Team",
+      "homepage": "https://go.dev/tour/",
+      "clone_url": "https://github.com/golang/tour.git",
+      "license": "BSD-3-Clause",
+      "category": "programming",
+      "topics": ["go", "backend"],
+      "language": "en",
+      "note": "A Tour of Go 是零基础入门的经典骨架"
+    },
+    {
+      "id": "project-based-learning",
+      "title": "Project Based Learning 项目清单",
+      "publisher": "tuvtran (GitHub)",
+      "homepage": "https://github.com/practical-tutorials/project-based-learning",
+      "clone_url": "https://github.com/practical-tutorials/project-based-learning.git",
+      "license": "MIT",
+      "category": "programming",
+      "topics": ["projects", "practice"],
+      "language": "en",
+      "note": "按语言分类的真实项目练习清单，是'实践任务'的素材库"
+    },
+    {
+      "id": "awesome-learning",
+      "title": "Awesome 学习资源合集",
+      "publisher": "社区",
+      "homepage": "https://github.com/sindresorhus/awesome",
+      "clone_url": "https://github.com/sindresorhus/awesome.git",
+      "license": "CC0-1.0",
+      "category": "general",
+      "topics": ["resources", "roadmap"],
+      "language": "en",
+      "note": "Awesome 列表本身 CC0，可自由整理成知识图谱"
+    },
+    {
+      "id": "cs50",
+      "title": "CS50 计算机科学导论大纲",
+      "publisher": "Harvard / edX",
+      "homepage": "https://cs50.harvard.edu/x/",
+      "clone_url": "",
+      "license": "CC-BY-NC-SA",
+      "category": "computer-science",
+      "topics": ["cs", "foundation"],
+      "language": "en",
+      "note": "公开课大纲（syllabus）作为'计算机基础'路径骨架，需手工整理 week-by-week"
+    },
+    {
+      "id": "mit-missing-semester",
+      "title": "MIT 计算机教育中缺失的一课",
+      "publisher": "MIT",
+      "homepage": "https://missing.csail.mit.edu",
+      "clone_url": "https://github.com/missing-semester/missing-semester.git",
+      "license": "CC-BY-NC-SA",
+      "category": "computer-science",
+      "topics": ["shell", "git", "tools"],
+      "language": "en",
+      "note": "命令行/git/调试等工程基本功的权威大纲"
+    }
+  ],
+  "curated_methodology": {
+    "id": "learning-methodology",
+    "title": "学习路径规划方法论（自研，手写规则）",
+    "source": "apps/api/src/skills/*.json",
+    "note": "任务粒度、验收标准、工期估算等规划规则不属于事实检索，是自研 Skill 内容"
+  }
+}
