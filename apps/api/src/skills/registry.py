@@ -25,6 +25,7 @@ class Skill:
         self.data = data
         self.name: str = data["name"]
         self.version: str = data["version"]
+        self.category: str = data.get("category", "")
         self.description: str = data["description"]
         self.when_to_use: str = data["when_to_use"]
         self.params: dict[str, Any] = data.get("params", {})
@@ -49,13 +50,28 @@ class Skill:
         """路由阶段使用的轻量描述，不含 system_prompt。"""
         return {k: self.data.get(k) for k in _SUMMARY_FIELDS}
 
+    def param_question_specs(self) -> list[dict[str, Any]]:
+        """返回需要向用户澄清的结构化问题列表（按 params 顺序）。
+
+        每项为 ``{"param_key", "question", "options"}``：``options`` 来自 ``enum``
+        参数的 ``values``（无枚举时为 ``[]``）。供 clarify 节点逐题追问、把答案
+        回填成结构化约束（而非留在对话文本里）。
+        """
+        specs: list[dict[str, Any]] = []
+        for name, spec in self.params.items():
+            ask = spec.get("ask")
+            if not ask:
+                continue
+            specs.append({
+                "param_key": name,
+                "question": ask,
+                "options": list(spec.get("values") or []),
+            })
+        return specs
+
     def param_questions(self) -> list[str]:
-        """返回该 skill 需要向用户澄清的问题列表（按 params 顺序）。"""
-        return [
-            spec.get("ask", f"请提供 {name}")
-            for name, spec in self.params.items()
-            if spec.get("ask")
-        ]
+        """返回该 skill 需要向用户澄清的问题文本列表（按 params 顺序）。"""
+        return [spec["question"] for spec in self.param_question_specs()]
 
 
 class SkillRegistry:
@@ -77,6 +93,14 @@ class SkillRegistry:
 
     def get(self, name: str) -> Skill | None:
         return self._skills.get(name)
+
+    def route(self, category: str) -> Skill | None:
+        """Deterministic routing by goal category (reuses the normalizer's
+        classification). Returns None for categories with no matching skill."""
+        for skill in self._skills.values():
+            if skill.category == category:
+                return skill
+        return None
 
     def all(self) -> list[Skill]:
         return list(self._skills.values())

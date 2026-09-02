@@ -13,3 +13,11 @@ export async function getJobResult(jobId: string): Promise<PlanResultResponse | 
     return null;
   }
 }
+
+/** Resume a paused plan job with the user's answer to a clarification question. */
+export async function answerPlanJob(jobId: string, answer: string): Promise<void> {
+  await apiRequest('POST', `/api/v1/jobs/${jobId}/answer`, {
+    body: { answer },
+    timeoutMs: 10000,
+  });
+}

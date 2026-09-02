@@ -138,3 +138,7 @@ class FakePlanningWorkflow:
         from ..domain.state_machine import recompute_availability
 
         return recompute_availability(plan)
+
+    async def resume_plan(self, thread_id: str, answer: str) -> ProjectPlan:
+        """Fake workflow never pauses for clarification."""
+        raise NotImplementedError("Fake planning workflow does not pause for user input.")

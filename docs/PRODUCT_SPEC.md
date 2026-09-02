@@ -15,6 +15,7 @@ DoneAI bridges this gap: an AI-powered, structured execution partner that turns 
 
 ## Target Users
 
+- **Vibe coders** — people who have a fuzzy product idea but not the technical vocabulary to specify it. They use AI coding tools (Cursor, Claude Code) and need help turning a vague requirement into a concrete, professional spec they can hand to the AI.
 - **Self-directed learners** working through a curriculum or skill-acquisition goal.
 - **Writers and content creators** managing drafting, editing, and publishing workflows.
 - **Hobbyist programmers** building personal projects or learning new technologies.
@@ -30,6 +31,7 @@ DoneAI bridges this gap: an AI-powered, structured execution partner that turns 
 | Content creation | "Record a video series," "Build a newsletter," "Create a course outline" |
 | Programming | "Build a CLI tool," "Create a personal website," "Contribute to open source" |
 | Personal digital projects | "Organize digital photos," "Set up a home lab," "Build a personal knowledge base" |
+| Vibe coding | "An app that auto-categorizes my expenses with AI," "A tool that summarizes my notes," "A website to track my workouts" |
 | General planning | "Plan a conference trip," "Organize a community event," "Create a fitness plan" |
 
 ## Unsupported Goals
@@ -58,16 +60,19 @@ DoneAI must refuse or redirect users who submit goals involving:
 
 1. **Landing** — User arrives at the homepage. No sign-up. A clear prompt invites them to describe a goal.
 2. **Goal creation** — User enters a goal in natural language. The system normalizes it, confirms the category, and warns about unsupported goal types.
-3. **Plan generation** — The AI generates a structured plan: normalized goal, definition of done, ordered stages, actionable tasks with dependencies, estimated effort, submission types, and evaluation rubrics. User reviews and confirms.
-4. **Task map** — User sees a visual graph of tasks and dependencies. The first available task is highlighted. Completed tasks glow. Locked tasks are visually distinct.
-5. **Today's task** — A focused view shows only the current actionable task: description, submission type, acceptance criteria, and the evaluation rubric it will be judged against.
-6. **Submission** — User submits work in the specified format. The system streams an evaluation event by event.
-7. **Evaluation** — The AI evaluates the submission against the task rubric. Result: pass, revise, or skip. Feedback is specific and actionable.
-8. **Progress update** — The task map updates. Dependencies are recalculated. Next available tasks are revealed.
-9. **Conditional replanning** — If a task fails repeatedly, or if the user requests it, the system regenerates affected future tasks while preserving completed work.
-10. **Completion** — When all required tasks are passed and the definition of done is met, the project is marked complete. A summary is shown.
-11. **Persistence** — User can close the browser and return. All project data is stored locally in IndexedDB. Nothing is on a server.
-12. **Deletion** — User can delete a project at any time. All local data is removed immediately.
+3. **Clarification interview** — For vibe-coding goals, the system asks a few one-question prompts (target user, platform, storage, scope, stack). Each question explains *why* the answer matters, so the user learns the technical thinking while specifying the product.
+4. **Spec generation** — For vibe-coding goals, the system writes a professional product spec: problem statement, target users, core flows, prioritized features (MoSCoW), data model, API contract, tech stack (with rationale), non-goals, and MVP scope.
+5. **Plan generation** — The AI generates a structured plan from the spec: normalized goal, definition of done, ordered stages, actionable tasks with dependencies, estimated effort, submission types, and evaluation rubrics. User reviews and confirms.
+6. **Spec view** — A dedicated tab shows the PRD, data model, API contract, and non-goals for reference.
+7. **Task map** — User sees a visual graph of tasks and dependencies. The first available task is highlighted. Completed tasks glow. Locked tasks are visually distinct.
+8. **Today's task** — A focused view shows only the current actionable task: description, submission type, acceptance criteria, and the evaluation rubric it will be judged against. For vibe-coding, it also offers a **copyable prompt bundle** — a self-contained markdown prompt (spec slice + task + acceptance criteria + non-goals) meant to be pasted into a *fresh* AI-coder session.
+9. **Submission** — User pastes their work (or the AI coder's output) back. The system sends it for evaluation along with the task description, acceptance criteria, rubric, and spec context.
+10. **Evaluation** — The AI evaluates the submission against the acceptance criteria and rubric. Result: pass, revise, or skip. Feedback is specific and actionable.
+11. **Progress update** — The task map updates. Dependencies are recalculated. Next available tasks are revealed.
+12. **Conditional replanning** — If a task fails repeatedly, or if the user requests it, the system regenerates affected future tasks while preserving completed work.
+13. **Completion** — When all required tasks are passed and the definition of done is met, the project is marked complete. A summary is shown.
+14. **Persistence** — User can close the browser and return. All project data is stored locally in IndexedDB. Nothing is on a server.
+15. **Deletion** — User can delete a project at any time. All local data is removed immediately.
 
 ## MVP Feature List
 
@@ -80,6 +85,13 @@ DoneAI must refuse or redirect users who submit goals involving:
 - [ ] Rubric-based AI evaluation with streaming event display
 - [ ] Progress tracking with visual state on task nodes
 - [ ] Conditional replanning (preserve completed, regenerate future)
+
+### Vibe Coding
+- [ ] Clarification interview (one question at a time, each with "why this matters")
+- [ ] Product spec generation (PRD, features, data model, API contract, tech stack, non-goals)
+- [ ] Spec view tab on the project page
+- [ ] Self-contained context bundle per task (copyable prompt for a fresh AI-coder session)
+- [ ] Verification against acceptance criteria (real AI evaluation of pasted output)
 
 ### Data & Persistence
 - [ ] IndexedDB-backed project storage with Zod schema validation

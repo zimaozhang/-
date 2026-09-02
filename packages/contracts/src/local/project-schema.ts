@@ -40,6 +40,7 @@ export const GoalCategory = z.enum([
   'programming',
   'personal_digital_project',
   'general_planning',
+  'vibe_coding',
 ]);
 export type GoalCategory = z.infer<typeof GoalCategory>;
 
@@ -131,6 +132,61 @@ export const Stage = z.object({
 });
 export type Stage = z.infer<typeof Stage>;
 
+// ── Product spec (vibe coding) ───────────────────────────────
+
+export const ProductFeature = z.object({
+  name: z.string().min(1),
+  priority: z.string().min(1),
+  description: z.string().min(1),
+  acceptanceCriteria: z.array(z.string()).default([]),
+});
+export type ProductFeature = z.infer<typeof ProductFeature>;
+
+export const DataField = z.object({
+  name: z.string().min(1),
+  type: z.string().min(1),
+  description: z.string().default(''),
+});
+export type DataField = z.infer<typeof DataField>;
+
+export const DataEntity = z.object({
+  name: z.string().min(1),
+  fields: z.array(DataField).min(1),
+  relationships: z.array(z.string()).default([]),
+});
+export type DataEntity = z.infer<typeof DataEntity>;
+
+export const ApiEndpoint = z.object({
+  method: z.string().min(1),
+  path: z.string().min(1),
+  description: z.string().min(1),
+  request: z.string().nullable().default(null),
+  response: z.string().nullable().default(null),
+});
+export type ApiEndpoint = z.infer<typeof ApiEndpoint>;
+
+export const TechStack = z.object({
+  languages: z.array(z.string()).default([]),
+  frontend: z.string().nullable().default(null),
+  backend: z.string().nullable().default(null),
+  database: z.string().nullable().default(null),
+  rationale: z.string().default(''),
+});
+export type TechStack = z.infer<typeof TechStack>;
+
+export const ProductSpec = z.object({
+  problemStatement: z.string().min(1),
+  targetUsers: z.array(z.string()).default([]),
+  coreUserFlows: z.array(z.string()).default([]),
+  features: z.array(ProductFeature).default([]),
+  dataModel: z.array(DataEntity).default([]),
+  apiContract: z.array(ApiEndpoint).default([]),
+  techStack: TechStack.nullable().default(null),
+  nonGoals: z.array(z.string()).default([]),
+  mvpScope: z.string().default(''),
+});
+export type ProductSpec = z.infer<typeof ProductSpec>;
+
 // ── Plan ─────────────────────────────────────────────────────
 
 export const Plan = z
@@ -147,6 +203,7 @@ export const Plan = z
     createdAt: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}T/)),
     updatedAt: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}T/)),
     completedAt: z.string().nullable(),
+    productSpec: ProductSpec.optional(),
   })
   .refine(
     (plan) => {

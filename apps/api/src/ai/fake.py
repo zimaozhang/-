@@ -16,7 +16,7 @@ from .errors import (
     AIRateLimitError,
     AITimeoutError,
 )
-from .models import AIRequest, AIResponse, ProviderCapabilities, TokenUsage
+from .models import AIRequest, AIResponse, ProviderCapabilities, TokenUsage, ToolCall
 from .provider import AIProvider
 from .testing import (
     FENCED_WEATHER_JSON,
@@ -41,7 +41,12 @@ class FakeAIProvider(AIProvider):
         self._scenarios: list[FakeScenario] = []
         self._call_count = 0
         self._default_model = default_model
-        self._custom_contents: list[str] = []
+        self._custom_contents: list[str | list[ToolCall]] = []
+        self._tool_call_seq = 0
+
+    def _next_call_id(self) -> str:
+        self._tool_call_seq += 1
+        return f"call_{self._tool_call_seq}"
 
     def set_scenario(self, *scenarios: FakeScenario) -> None:
         """Replace the scenario queue with the given scenarios."""
@@ -54,6 +59,21 @@ class FakeAIProvider(AIProvider):
     def add_custom_contents(self, *contents: str) -> None:
         """Queue multiple custom response contents."""
         self._custom_contents.extend(contents)
+
+    def add_tool_call(self, name: str, arguments: dict | None = None) -> None:
+        """Queue a single tool-call turn for the next generate() call."""
+        self._custom_contents.append(
+            [ToolCall(id=self._next_call_id(), name=name, arguments=arguments or {})]
+        )
+
+    def add_tool_calls(self, calls: list[tuple[str, dict]]) -> None:
+        """Queue a multi-tool-call turn for the next generate() call."""
+        self._custom_contents.append(
+            [
+                ToolCall(id=self._next_call_id(), name=name, arguments=arguments or {})
+                for name, arguments in calls
+            ]
+        )
 
     def add_scenario(self, *scenarios: FakeScenario) -> None:
         """Append scenarios to the queue."""
@@ -84,13 +104,24 @@ class FakeAIProvider(AIProvider):
             usage=TokenUsage(input_tokens=10, output_tokens=5, total_tokens=15),
         )
 
+    def _make_tool_call_response(self, calls: list[ToolCall]) -> AIResponse:
+        return AIResponse(
+            content="",
+            model=self._default_model,
+            finish_reason="tool_calls",
+            usage=TokenUsage(input_tokens=10, output_tokens=5, total_tokens=15),
+            tool_calls=calls,
+        )
+
     async def generate(self, request: AIRequest) -> AIResponse:
         self._call_count += 1
 
         # Custom content queue takes absolute priority over any scenario
         if self._custom_contents:
-            content = self._custom_contents.pop(0)
-            return self._make_response(content)
+            item = self._custom_contents.pop(0)
+            if isinstance(item, list):
+                return self._make_tool_call_response(item)
+            return self._make_response(item)
 
         scenario = self._next_scenario()
 

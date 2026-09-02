@@ -14,6 +14,7 @@ from ...domain.state_machine import recompute_availability, validate_project_sta
 from ...schemas.plan import (
     DefinitionOfDone,
     NormalizedGoal,
+    ProductSpec,
     ProjectPlan,
     ProjectStatus,
     Stage,
@@ -34,6 +35,7 @@ def assemble_project_plan(
     *,
     now: datetime | None = None,
     id_factory: Callable[[str], str] | None = None,
+    product_spec: ProductSpec | None = None,
 ) -> ProjectPlan:
     """Convert validated internal models into a public ProjectPlan.
 
@@ -43,6 +45,7 @@ def assemble_project_plan(
         original_goal: User's original goal text
         now: Injectable clock for tests
         id_factory: Injectable ID generator for tests (default: uuid-based)
+        product_spec: Optional product/technical spec (vibe coding)
 
     Returns:
         A fully validated public ProjectPlan
@@ -106,6 +109,7 @@ def assemble_project_plan(
         created_at=ts,
         updated_at=ts,
         status=ProjectStatus.DRAFT,
+        product_spec=product_spec,
     )
 
     # ── Apply domain rules ────────────────────────────────────

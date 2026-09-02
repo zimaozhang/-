@@ -6,16 +6,24 @@ import type { Project } from '@doneai/contracts/local/project-schema';
 export type GenerationStage =
   | 'safety_guard'
   | 'goal_normalizer'
+  | 'spec_generator'
   | 'planner'
   | 'critic'
   | 'finalizer'
   | 'validation';
+
+export interface ClarificationQuestion {
+  question: string;
+  options: string[];
+  paramKey: string | null;
+}
 
 export interface GenerationState {
   jobId: string | null;
   stage: GenerationStage | null;
   status: 'idle' | 'running' | 'completed' | 'failed';
   stageHistory: Array<{ stage: GenerationStage; status: 'completed' | 'active' | 'pending' | 'failed' }>;
+  pendingQuestion: ClarificationQuestion | null;
 }
 
 interface ProjectStore {
@@ -24,6 +32,7 @@ interface ProjectStore {
   setJobId: (id: string) => void;
   setStage: (stage: GenerationStage) => void;
   setGenerationStatus: (status: GenerationState['status']) => void;
+  setPendingQuestion: (question: ClarificationQuestion | null) => void;
   resetGeneration: () => void;
 
   // Projects
@@ -39,6 +48,7 @@ interface ProjectStore {
 const STAGE_ORDER: GenerationStage[] = [
   'safety_guard',
   'goal_normalizer',
+  'spec_generator',
   'planner',
   'critic',
   'finalizer',
@@ -59,6 +69,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
     stage: null,
     status: 'idle',
     stageHistory: [],
+    pendingQuestion: null,
   },
   setJobId: (id) =>
     set((s) => ({ generation: { ...s.generation, jobId: id, status: 'running' } })),
@@ -72,9 +83,13 @@ export const useProjectStore = create<ProjectStore>((set) => ({
     })),
   setGenerationStatus: (status) =>
     set((s) => ({ generation: { ...s.generation, status } })),
+  setPendingQuestion: (question) =>
+    set((s) => ({ generation: { ...s.generation, pendingQuestion: question } })),
   resetGeneration: () =>
     set({
-      generation: { jobId: null, stage: null, status: 'idle', stageHistory: [] },
+      generation: {
+        jobId: null, stage: null, status: 'idle', stageHistory: [], pendingQuestion: null,
+      },
     }),
 
   projects: [],

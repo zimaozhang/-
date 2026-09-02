@@ -28,6 +28,15 @@ class PlanningWorkflow(Protocol):
     ) -> ProjectPlan:
         ...
 
+    async def resume_plan(
+        self,
+        thread_id: str,
+        answer: str,
+    ) -> ProjectPlan:
+        """Resume a paused run with the user's answer. May raise
+        ``AwaitingUserInputError`` if further clarification is needed."""
+        ...
+
 
 class EvaluationWorkflow(Protocol):
     """Evaluate a task submission against its rubric."""

@@ -1,6 +1,7 @@
 {
   "name": "programming-path",
   "version": "1.0.0",
+  "category": "programming",
   "description": "编程语言/技术栈学习路径：从语法到项目实战，配合代码提交与评测",
   "when_to_use": "目标是学习编程语言、框架、前端/后端/算法等技术栈时（如'学Python''转行前端''学React'）",
   "params": {

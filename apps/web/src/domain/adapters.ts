@@ -49,6 +49,46 @@ export function adaptPlanResult(result: PlanResultBody, projectId: string): Proj
       createdAt: result.plan.created_at ?? now,
       updatedAt: result.plan.updated_at ?? now,
       completedAt: null,
+      productSpec: result.plan.product_spec
+        ? {
+            problemStatement: result.plan.product_spec.problem_statement,
+            targetUsers: result.plan.product_spec.target_users ?? [],
+            coreUserFlows: result.plan.product_spec.core_user_flows ?? [],
+            features: (result.plan.product_spec.features ?? []).map((f) => ({
+              name: f.name,
+              priority: f.priority,
+              description: f.description,
+              acceptanceCriteria: f.acceptance_criteria ?? [],
+            })),
+            dataModel: (result.plan.product_spec.data_model ?? []).map((e) => ({
+              name: e.name,
+              fields: (e.fields ?? []).map((f) => ({
+                name: f.name,
+                type: f.type,
+                description: f.description ?? '',
+              })),
+              relationships: e.relationships ?? [],
+            })),
+            apiContract: (result.plan.product_spec.api_contract ?? []).map((a) => ({
+              method: a.method,
+              path: a.path,
+              description: a.description,
+              request: a.request ?? null,
+              response: a.response ?? null,
+            })),
+            techStack: result.plan.product_spec.tech_stack
+              ? {
+                  languages: result.plan.product_spec.tech_stack.languages ?? [],
+                  frontend: result.plan.product_spec.tech_stack.frontend ?? null,
+                  backend: result.plan.product_spec.tech_stack.backend ?? null,
+                  database: result.plan.product_spec.tech_stack.database ?? null,
+                  rationale: result.plan.product_spec.tech_stack.rationale ?? '',
+                }
+              : null,
+            nonGoals: result.plan.product_spec.non_goals ?? [],
+            mvpScope: result.plan.product_spec.mvp_scope ?? '',
+          }
+        : undefined,
     },
     createdAt: now,
     updatedAt: now,

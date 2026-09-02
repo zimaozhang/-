@@ -64,8 +64,23 @@ class Settings(BaseSettings):
     planning_max_stages: int = 5
     planning_max_tasks: int = 30
     planning_max_total_minutes: int = 2400
-    planning_max_calls: int = 5
-    planning_context_version: str = "1.0.0"
+    # 总模型调用预算，需覆盖 agent 检索循环（联网/知识库搜索）+ 五个规划阶段（含 spec）。
+    planning_max_calls: int = 20
+    planning_context_version: str = "1.1.0"
+
+    # ── Web search ─────────────────────────────────────────────
+
+    web_search_provider: str = "none"  # none | tavily
+    web_search_api_key: str = ""
+    web_search_max_results: int = 5
+
+    # ── Observability (LangSmith) ────────────────────────────────
+    # 默认关闭：开启后会把 prompt / 响应 / 元数据导出到 LangSmith（SaaS 或自建），
+    # 属数据出境，需显式 opt-in 并配置 key。测试环境保持关闭（不调用外部服务）。
+    langsmith_enabled: bool = False
+    langsmith_api_key: str = ""
+    langsmith_project: str = "doneai"
+    langsmith_endpoint: str = ""  # 可选：自建 LangSmith 的 URL
 
     # Admin
     admin_token: str = "dev-admin-token"

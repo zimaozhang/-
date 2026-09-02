@@ -6,7 +6,7 @@ No OpenAI SDK types, no raw HTTP responses escape this module.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
@@ -19,6 +19,25 @@ class MessageRole(StrEnum):
     SYSTEM = "system"
     USER = "user"
     ASSISTANT = "assistant"
+    TOOL = "tool"
+
+
+@dataclass(slots=True)
+class ToolCall:
+    """A tool invocation requested by the model."""
+
+    id: str
+    name: str
+    arguments: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class ToolDefinition:
+    """A tool's description + JSON Schema, exposed to the model for calling."""
+
+    name: str
+    description: str
+    parameters: dict[str, Any]  # JSON Schema
 
 
 @dataclass(slots=True)
@@ -27,12 +46,24 @@ class Message:
 
     role: MessageRole
     content: str
+    tool_calls: list[ToolCall] | None = None
+    tool_call_id: str | None = None
+    name: str | None = None
 
     def __post_init__(self) -> None:
-        if not self.content:
-            raise ValueError("Message content must not be empty")
-        if self.role not in (MessageRole.SYSTEM, MessageRole.USER, MessageRole.ASSISTANT):
+        if self.role not in (
+            MessageRole.SYSTEM,
+            MessageRole.USER,
+            MessageRole.ASSISTANT,
+            MessageRole.TOOL,
+        ):
             raise ValueError(f"Invalid message role: {self.role}")
+        if self.role == MessageRole.TOOL:
+            if not self.tool_call_id:
+                raise ValueError("Tool messages require a tool_call_id")
+            return
+        if not self.content and not self.tool_calls:
+            raise ValueError("Message content must not be empty")
 
 
 @dataclass(slots=True)
@@ -45,6 +76,7 @@ class AIRequest:
     temperature: float | None = None
     json_mode: bool = False
     json_schema: dict[str, Any] | None = None
+    tools: list[ToolDefinition] | None = None
 
 
 @dataclass(slots=True)
@@ -77,6 +109,7 @@ class AIResponse:
     finish_reason: str | None = None
     usage: TokenUsage | None = None
     provider_request_id: str | None = None
+    tool_calls: list[ToolCall] | None = None
 
 
 @dataclass(slots=True)

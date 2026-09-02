@@ -137,3 +137,25 @@ class TestFakeProviderBehavior:
 
     async def test_close_noop(self, provider) -> None:
         await provider.close()  # Does nothing, but doesn't crash
+
+
+class TestFakeToolCalls:
+    async def test_tool_call_turn(self, provider, ai_request) -> None:
+        provider.add_tool_call("search_knowledge", {"query": "react"})
+        resp = await provider.generate(ai_request)
+        assert resp.tool_calls is not None
+        assert resp.tool_calls[0].name == "search_knowledge"
+        assert resp.tool_calls[0].arguments == {"query": "react"}
+        assert resp.finish_reason == "tool_calls"
+
+    async def test_text_and_tool_calls_interleave_in_order(self, provider) -> None:
+        req = AIRequest(messages=[Message(role=MessageRole.USER, content="x")])
+        provider.add_custom_contents("first")
+        provider.add_tool_call("search_knowledge", {"query": "x"})
+        provider.add_custom_contents("third")
+        r1 = await provider.generate(req)
+        r2 = await provider.generate(req)
+        r3 = await provider.generate(req)
+        assert r1.content == "first"
+        assert r2.tool_calls is not None
+        assert r3.content == "third"

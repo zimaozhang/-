@@ -9,6 +9,8 @@ from src.ai.models import (
     MessageRole,
     StructuredAIRequest,
     TokenUsage,
+    ToolCall,
+    ToolDefinition,
 )
 
 
@@ -63,3 +65,64 @@ class TestAIResponse:
         resp = AIResponse(content="Hi", model="test", usage=usage)
         assert resp.usage is not None
         assert resp.usage.total_tokens == 15
+
+
+class TestToolCall:
+    def test_minimal_tool_call(self) -> None:
+        tc = ToolCall(id="call_1", name="search_knowledge")
+        assert tc.id == "call_1"
+        assert tc.name == "search_knowledge"
+        assert tc.arguments == {}
+
+    def test_with_arguments(self) -> None:
+        tc = ToolCall(id="call_1", name="search_knowledge", arguments={"query": "react"})
+        assert tc.arguments == {"query": "react"}
+
+
+class TestToolDefinition:
+    def test_definition(self) -> None:
+        td = ToolDefinition(name="search", description="d", parameters={"type": "object"})
+        assert td.name == "search"
+        assert td.description == "d"
+        assert td.parameters == {"type": "object"}
+
+
+class TestMessageToolRoles:
+    def test_tool_role_requires_tool_call_id(self) -> None:
+        with pytest.raises(ValueError, match="tool_call_id"):
+            Message(role=MessageRole.TOOL, content="result")
+
+    def test_tool_role_allows_empty_content(self) -> None:
+        m = Message(role=MessageRole.TOOL, content="", tool_call_id="call_1", name="search")
+        assert m.role == MessageRole.TOOL
+        assert m.tool_call_id == "call_1"
+
+    def test_assistant_with_tool_calls_allows_empty_content(self) -> None:
+        m = Message(
+            role=MessageRole.ASSISTANT,
+            content="",
+            tool_calls=[ToolCall(id="call_1", name="search_knowledge")],
+        )
+        assert m.tool_calls is not None
+        assert m.tool_calls[0].name == "search_knowledge"
+
+
+class TestAIRequestTools:
+    def test_with_tools(self) -> None:
+        req = AIRequest(
+            messages=[Message(role=MessageRole.USER, content="Hi")],
+            tools=[ToolDefinition(name="search", description="d", parameters={})],
+        )
+        assert req.tools is not None
+        assert len(req.tools) == 1
+
+
+class TestAIResponseToolCalls:
+    def test_with_tool_calls(self) -> None:
+        resp = AIResponse(
+            content="",
+            model="test",
+            tool_calls=[ToolCall(id="c1", name="search")],
+        )
+        assert resp.tool_calls is not None
+        assert resp.tool_calls[0].name == "search"

@@ -9,6 +9,7 @@ from .models import DraftPlan, DraftStage, DraftTask
 from .normalizer import NormalizedGoalOutput
 from .planner import PlannerOutput
 from .safety import SafetyDecision, run_safety_guard
+from .validation import validate_draft_structure
 from .workflow import AIPlanningWorkflow
 
 __all__ = [
@@ -25,4 +26,5 @@ __all__ = [
     "assemble_project_plan",
     "get_planning_context",
     "run_safety_guard",
+    "validate_draft_structure",
 ]

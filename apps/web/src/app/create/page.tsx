@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createPlan } from '@/api/plans';
-import { getJobResult } from '@/api/jobs';
+import { answerPlanJob, getJobResult } from '@/api/jobs';
 import { createSSEConnection } from '@/api/client';
 import { adaptPlanResult } from '@/domain/adapters';
 import { useProjectStore } from '@/stores/project-store';
@@ -17,6 +17,7 @@ import PlanningPreferences from '@/components/create/PlanningPreferences';
 const STAGE_LABELS: Record<GenerationStage, string> = {
   safety_guard: 'Safety check',
   goal_normalizer: 'Goal normalization',
+  spec_generator: 'Spec generation',
   planner: 'Plan generation',
   critic: 'Plan review',
   finalizer: 'Plan finalization',
@@ -44,6 +45,7 @@ export default function CreatePage() {
     setJobId: storeSetJobId,
     setStage,
     setGenerationStatus,
+    setPendingQuestion,
     resetGeneration,
     addProject,
   } = useProjectStore();
@@ -113,13 +115,29 @@ export default function CreatePage() {
           `/api/v1/jobs/${job_id}/events`,
           {
             onEvent: (_eventType, data: unknown) => {
-              const d = data as { type?: string; agent?: string; sequence?: number };
+              const d = data as {
+                type?: string;
+                agent?: string;
+                sequence?: number;
+                question?: string;
+                options?: string[];
+                param_key?: string;
+              };
               if (d.sequence && d.sequence <= lastSequence) return;
               if (d.sequence) lastSequence = d.sequence;
 
               if (d.type === 'agent_completed' || d.type === 'agent_started') {
                 const agent = d.agent as GenerationStage | undefined;
                 if (agent && STAGE_LABELS[agent]) setStage(agent);
+              }
+              if (d.type === 'awaiting_input') {
+                // Pause for the clarification interview — do NOT poll (polling treats
+                // AWAITING_INPUT as failure). Render the question and wait for an answer.
+                setPendingQuestion({
+                  question: d.question ?? '',
+                  options: d.options ?? [],
+                  paramKey: d.param_key ?? null,
+                });
               }
               if (d.type === 'job_completed') {
                 setGenerationStatus('completed');
@@ -141,7 +159,7 @@ export default function CreatePage() {
         setSubmitting(false);
       }
     },
-    [goal, submitting, storeSetJobId, setStage, setGenerationStatus, resetGeneration, pollResult],
+    [goal, submitting, storeSetJobId, setStage, setGenerationStatus, setPendingQuestion, resetGeneration, pollResult],
   );
 
   const handleCancel = () => {
@@ -149,6 +167,22 @@ export default function CreatePage() {
     resetGeneration();
     setSubmitting(false);
   };
+
+  const handleAnswer = useCallback(
+    async (answer: string) => {
+      const jobId = generation.jobId;
+      if (!jobId) return;
+      // Clear the question immediately; the still-open SSE stream will resume
+      // with the next stage once the job continues in the background.
+      setPendingQuestion(null);
+      try {
+        await answerPlanJob(jobId, answer);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to submit your answer.');
+      }
+    },
+    [generation.jobId, setPendingQuestion],
+  );
 
   const goalLen = goal.trim().length;
   const nearLimit = goalLen > MAX_CHARS * 0.85;
@@ -178,15 +212,20 @@ export default function CreatePage() {
           <div className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(170,162,255,0.3)] to-transparent" />
 
           {generation.status === 'running' ? (
-            <GenerationProgress generation={generation} onCancel={handleCancel} />
+            <GenerationProgress
+              generation={generation}
+              onCancel={handleCancel}
+              onAnswer={handleAnswer}
+            />
           ) : (
             <form onSubmit={handleSubmit} noValidate>
               <h1 className="text-[clamp(2rem,4vw,3.2rem)] font-bold leading-[1.08] tracking-[-0.035em] text-[#f6f4ff]">
-                What do you want to accomplish?
+                Describe the product you want to build.
               </h1>
               <p className="mt-3 max-w-[720px] text-[clamp(1rem,1.6vw,1.15rem)] leading-relaxed text-[rgba(205,204,225,0.76)]">
-                Describe your goal in plain language. DoneAI will break it down into
-                actionable steps, track your progress, and adapt as you go.
+                You don&apos;t need to know the technical details yet. Give us a rough idea —
+                even one sentence — and we&apos;ll interview you, write a professional spec,
+                and turn it into a step-by-step build plan you can hand to your AI coder.
               </p>
 
               {/* Error banner */}
@@ -200,7 +239,7 @@ export default function CreatePage() {
               {/* Textarea */}
               <div className="mt-7">
                 <label htmlFor="goal-input" className="mb-2 block text-[13px] font-semibold text-[#f5f4ff]">
-                  Your goal
+                  Your product idea
                 </label>
                 <textarea
                   id="goal-input"
@@ -218,7 +257,7 @@ export default function CreatePage() {
                   onKeyDown={(e) => {
                     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') handleSubmit(e);
                   }}
-                  placeholder="e.g., Learn Rust and build a small CLI tool, create a personal portfolio website, or write a three-part blog series..."
+                  placeholder="e.g., An app that auto-categorizes my expenses using AI..."
                   disabled={submitting}
                   aria-invalid={!!validationError}
                   aria-describedby={validationError ? 'goal-error' : warning ? 'goal-warning' : undefined}

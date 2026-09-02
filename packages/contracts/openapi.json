@@ -56,6 +56,110 @@
         "title": "AgentProgressEvent",
         "type": "object"
       },
+      "AnswerPlanRequest": {
+        "additionalProperties": false,
+        "description": "Request to resume a paused plan job with the user's answer.",
+        "properties": {
+          "answer": {
+            "description": "The user's answer to the pending clarification question",
+            "examples": [
+              "beginner"
+            ],
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "AnswerPlanRequest",
+        "type": "object"
+      },
+      "AnswerPlanResponse": {
+        "description": "Response when a paused plan job is resumed with the user's answer.",
+        "properties": {
+          "job_id": {
+            "description": "Job identifier",
+            "examples": [
+              "job_abc123"
+            ],
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "resuming",
+            "description": "New job status after accepting the answer",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "AnswerPlanResponse",
+        "type": "object"
+      },
+      "ApiEndpoint": {
+        "description": "A single endpoint in the product's API contract.",
+        "properties": {
+          "description": {
+            "description": "What the endpoint does",
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "method": {
+            "description": "HTTP method",
+            "examples": [
+              "POST"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "path": {
+            "description": "Endpoint path",
+            "examples": [
+              "/api/transactions"
+            ],
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Request body shape",
+            "title": "Request"
+          },
+          "response": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Response body shape",
+            "title": "Response"
+          }
+        },
+        "required": [
+          "method",
+          "path",
+          "description"
+        ],
+        "title": "ApiEndpoint",
+        "type": "object"
+      },
       "ApiErrorCode": {
         "description": "Machine-readable error codes.",
         "enum": [
@@ -285,6 +389,69 @@
         "title": "CreatePlanRequest",
         "type": "object"
       },
+      "DataEntity": {
+        "description": "A data entity (table/collection) in the product's data model.",
+        "properties": {
+          "fields": {
+            "description": "Fields on this entity",
+            "items": {
+              "$ref": "#/components/schemas/DataField"
+            },
+            "minItems": 1,
+            "title": "Fields",
+            "type": "array"
+          },
+          "name": {
+            "description": "Entity name, e.g. Transaction",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "relationships": {
+            "description": "Relationships to other entities",
+            "items": {
+              "type": "string"
+            },
+            "title": "Relationships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "fields"
+        ],
+        "title": "DataEntity",
+        "type": "object"
+      },
+      "DataField": {
+        "description": "A single field on a data entity.",
+        "properties": {
+          "description": {
+            "default": "",
+            "description": "What the field stores",
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "description": "Field name",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "description": "Field type, e.g. string / integer / boolean",
+            "minLength": 1,
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "DataField",
+        "type": "object"
+      },
       "DefinitionOfDone": {
         "description": "Explicit definition of project completion.",
         "properties": {
@@ -439,8 +606,40 @@
       },
       "EvaluationRequest": {
         "additionalProperties": false,
-        "description": "Request to evaluate a task submission.",
+        "description": "Request to evaluate a task submission.\n\nThe server is stateless, so the client must send what to judge against:\nthe task description, acceptance criteria, and rubric (plus an optional\nproduct-spec slice for vibe-coding tasks). These fields are optional so the\nexisting fake evaluator and older clients remain valid.",
         "properties": {
+          "acceptance_criteria": {
+            "description": "Verifiable acceptance criteria to judge against",
+            "items": {
+              "type": "string"
+            },
+            "title": "Acceptance Criteria",
+            "type": "array"
+          },
+          "rubric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationRubric"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scoring rubric; when present the result must match it"
+          },
+          "spec_context": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Product/technical spec slice relevant to this task",
+            "title": "Spec Context"
+          },
           "submission": {
             "description": "User's submission to evaluate",
             "discriminator": {
@@ -471,6 +670,19 @@
               }
             ],
             "title": "Submission"
+          },
+          "task_description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the task asked the user to produce",
+            "title": "Task Description"
           },
           "task_id": {
             "description": "Task being evaluated",
@@ -690,7 +902,8 @@
           "content_creation",
           "programming",
           "personal_digital_project",
-          "general_planning"
+          "general_planning",
+          "vibe_coding"
         ],
         "title": "GoalCategory",
         "type": "string"
@@ -1193,6 +1406,127 @@
         "title": "PlanResultResponse",
         "type": "object"
       },
+      "ProductFeature": {
+        "description": "A single feature in a product spec, prioritized MoSCoW-style.",
+        "properties": {
+          "acceptance_criteria": {
+            "description": "Verifiable acceptance criteria for this feature",
+            "items": {
+              "type": "string"
+            },
+            "title": "Acceptance Criteria",
+            "type": "array"
+          },
+          "description": {
+            "description": "What the feature does",
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "description": "Short feature name",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "description": "Priority: must | should | could | won't",
+            "examples": [
+              "must"
+            ],
+            "title": "Priority",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "priority",
+          "description"
+        ],
+        "title": "ProductFeature",
+        "type": "object"
+      },
+      "ProductSpec": {
+        "description": "A professional product/technical spec for a vibe-coding goal.",
+        "properties": {
+          "api_contract": {
+            "description": "API endpoints",
+            "items": {
+              "$ref": "#/components/schemas/ApiEndpoint"
+            },
+            "title": "Api Contract",
+            "type": "array"
+          },
+          "core_user_flows": {
+            "description": "Key user journeys",
+            "items": {
+              "type": "string"
+            },
+            "title": "Core User Flows",
+            "type": "array"
+          },
+          "data_model": {
+            "description": "Entities and fields",
+            "items": {
+              "$ref": "#/components/schemas/DataEntity"
+            },
+            "title": "Data Model",
+            "type": "array"
+          },
+          "features": {
+            "description": "Prioritized features",
+            "items": {
+              "$ref": "#/components/schemas/ProductFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "mvp_scope": {
+            "default": "",
+            "description": "What is in v1",
+            "title": "Mvp Scope",
+            "type": "string"
+          },
+          "non_goals": {
+            "description": "Explicit scope boundaries",
+            "items": {
+              "type": "string"
+            },
+            "title": "Non Goals",
+            "type": "array"
+          },
+          "problem_statement": {
+            "description": "What the product does, one paragraph",
+            "minLength": 1,
+            "title": "Problem Statement",
+            "type": "string"
+          },
+          "target_users": {
+            "description": "Who the product is for",
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Users",
+            "type": "array"
+          },
+          "tech_stack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TechStack"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recommended stack"
+          }
+        },
+        "required": [
+          "problem_statement"
+        ],
+        "title": "ProductSpec",
+        "type": "object"
+      },
       "ProjectPlan": {
         "description": "A complete structured plan for a goal.",
         "properties": {
@@ -1217,6 +1551,17 @@
           "normalized_goal": {
             "$ref": "#/components/schemas/NormalizedGoal",
             "description": "AI-normalized goal"
+          },
+          "product_spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Product/technical spec when the goal is vibe coding"
           },
           "stages": {
             "description": "Ordered stages",
@@ -1881,6 +2226,63 @@
         "title": "TaskStatus",
         "type": "string"
       },
+      "TechStack": {
+        "description": "Recommended technology stack with rationale.",
+        "properties": {
+          "backend": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Backend stack",
+            "title": "Backend"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data store",
+            "title": "Database"
+          },
+          "frontend": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Frontend stack",
+            "title": "Frontend"
+          },
+          "languages": {
+            "description": "Languages/frameworks",
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "rationale": {
+            "default": "",
+            "description": "Why this stack fits the goal",
+            "title": "Rationale",
+            "type": "string"
+          }
+        },
+        "title": "TechStack",
+        "type": "object"
+      },
       "TextSubmission": {
         "description": "Plain text submission.",
         "properties": {
@@ -2134,9 +2536,92 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}/answer": {
+      "post": {
+        "description": "Resume a plan job that paused waiting for user clarification. The body carries the user's answer to the pending question; the job continues in the background and its progress streams as usual.\n\nUse the `awaiting_input` SSE event (emitted when the job pauses) to learn the pending question and its options before answering.",
+        "operationId": "answer_plan_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerPlanResponse"
+                }
+              }
+            },
+            "description": "Answer accepted, job resuming"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Job not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Job not awaiting input"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not yet implemented"
+          }
+        },
+        "summary": "Answer a pending clarification question",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}/events": {
       "get": {
-        "description": "Server-Sent Events stream for job progress.\n\nAllowed event names: `job_accepted`, `job_started`, `agent_started`, `agent_completed`, `validation_started`, `job_completed`, `job_failed`.\n\nChain-of-thought, hidden reasoning, raw prompts, and full model output are never exposed through this stream.",
+        "description": "Server-Sent Events stream for job progress.\n\nAllowed event names: `job_accepted`, `job_started`, `agent_started`, `agent_completed`, `validation_started`, `awaiting_input`, `job_resumed`, `job_completed`, `job_failed`.\n\nChain-of-thought, hidden reasoning, raw prompts, and full model output are never exposed through this stream.",
         "operationId": "stream_job_events",
         "parameters": [
           {

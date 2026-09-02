@@ -6,7 +6,12 @@ deterministic assembly into the public ProjectPlan schema.
 
 from pydantic import BaseModel, Field
 
-from ...schemas.plan import EvaluationRubric, GoalCategory, SubmissionType  # Reuse public rubric models
+from ...schemas.plan import (  # Reuse public rubric models
+    EvaluationRubric,
+    GoalCategory,
+    ProductSpec,
+    SubmissionType,
+)
 
 # ── Draft plan (AI-internal) ──────────────────────────────────
 
@@ -80,6 +85,16 @@ class PlannerOutput(BaseModel):
     """Raw planner output before critique."""
 
     draft: DraftPlan = Field(description="The draft plan")
+
+    model_config = {"extra": "forbid"}
+
+
+# ── Spec generator ────────────────────────────────────────────
+
+class SpecOutput(BaseModel):
+    """Raw spec generator output (vibe coding)."""
+
+    spec: ProductSpec = Field(description="The generated product/technical spec")
 
     model_config = {"extra": "forbid"}
 

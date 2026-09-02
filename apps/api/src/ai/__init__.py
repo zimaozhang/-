@@ -33,6 +33,8 @@ from .models import (
     ProviderCapabilities,
     StructuredAIRequest,
     TokenUsage,
+    ToolCall,
+    ToolDefinition,
 )
 from .provider import AIProvider
 from .retry import RetryPolicy
@@ -50,6 +52,8 @@ __all__ = [
     "ProviderCapabilities",
     "StructuredAIRequest",
     "TokenUsage",
+    "ToolCall",
+    "ToolDefinition",
     # Errors
     "AIAuthenticationError",
     "AIAuthorizationError",

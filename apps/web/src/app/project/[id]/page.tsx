@@ -9,6 +9,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { requestReplan } from '@/api/replans';
 import CosmicBackground from '@/components/home/CosmicBackground';
 import TaskListView from '@/components/project/TaskListView';
+import SpecView from '@/components/project/SpecView';
 import ReplanReview from '@/components/project/ReplanReview';
 import DeleteDialog from '@/components/home/DeleteDialog';
 import type { Project, Task } from '@doneai/contracts/local/project-schema';
@@ -21,7 +22,7 @@ export default function ProjectPage() {
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
+  const [viewMode, setViewMode] = useState<'map' | 'list' | 'spec'>('map');
   const [replanOpen, setReplanOpen] = useState(false);
   const [replanLoading, setReplanLoading] = useState(false);
   const [replanResult, setReplanResult] = useState<unknown>(null);
@@ -186,20 +187,23 @@ export default function ProjectPage() {
               <div className="flex shrink-0 rounded-lg border border-[rgba(110,98,182,0.2)] bg-[rgba(19,20,52,0.6)] p-0.5">
                 <button onClick={() => setViewMode('map')} className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${viewMode === 'map' ? 'bg-[rgba(141,102,255,0.3)] text-[#f4f2ff]' : 'text-[#9ea0b6] hover:text-[#f4f2ff]'}`} aria-pressed={viewMode === 'map'}>Map</button>
                 <button onClick={() => setViewMode('list')} className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${viewMode === 'list' ? 'bg-[rgba(141,102,255,0.3)] text-[#f4f2ff]' : 'text-[#9ea0b6] hover:text-[#f4f2ff]'}`} aria-pressed={viewMode === 'list'}>List</button>
+                <button onClick={() => setViewMode('spec')} className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${viewMode === 'spec' ? 'bg-[rgba(141,102,255,0.3)] text-[#f4f2ff]' : 'text-[#9ea0b6] hover:text-[#f4f2ff]'}`} aria-pressed={viewMode === 'spec'}>Spec</button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* ── Task galaxy map ── */}
+        {/* ── Task galaxy map / list / spec ── */}
         {viewMode === 'map' ? (
           <div className="mb-5">
             <TaskMap plan={p} onTaskClick={(tid) => router.push(`/project/${params.id}/today?task=${tid}`)} currentTaskId={cid} />
           </div>
-        ) : (
+        ) : viewMode === 'list' ? (
           <div className="mb-5 rounded-[18px] border border-[rgba(102,91,177,0.2)] bg-[rgba(12,15,39,0.7)] p-6">
             <TaskListView plan={p} onTaskClick={(tid) => router.push(`/project/${params.id}/today?task=${tid}`)} currentTaskId={cid} />
           </div>
+        ) : (
+          <SpecView spec={project.plan.productSpec} />
         )}
 
         {/* ── Today CTA ── */}

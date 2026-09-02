@@ -10,7 +10,7 @@ from .errors import (
     PassedTaskModificationError,
     TaskNotAvailableError,
 )
-from .evaluation import validate_evaluation_consistency
+from .evaluation import validate_evaluation_consistency, validate_result_against_rubric
 from .progress import compute_progress, derive_project_status, select_current_task
 from .replan import apply_replan_proposal, validate_replan_proposal
 from .state_machine import (
@@ -38,6 +38,7 @@ __all__ = [
     "start_task",
     "submit_task",
     "validate_evaluation_consistency",
+    "validate_result_against_rubric",
     "validate_project_state",
     "validate_replan_proposal",
     "apply_replan_proposal",

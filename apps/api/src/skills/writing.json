@@ -1,6 +1,7 @@
 {
   "name": "writing-path",
   "version": "1.0.0",
+  "category": "writing",
   "description": "写作能力提升路径：从遣词造句到成文产出，配合可验收的写作任务",
   "when_to_use": "目标是提升写作能力、写文章/博客/报告/论文/文案时",
   "params": {

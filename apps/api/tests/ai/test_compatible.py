@@ -15,7 +15,7 @@ from src.ai.errors import (
     AITimeoutError,
     AIUnavailableError,
 )
-from src.ai.models import AIRequest, Message, MessageRole
+from src.ai.models import AIRequest, Message, MessageRole, ToolDefinition
 
 
 def _make_response_json(content: str = "Hello", model: str = "test-model") -> dict:
@@ -81,6 +81,28 @@ class TestBuildPayload:
         assert payload["max_tokens"] == 100
         assert payload["temperature"] == 0.5
 
+    def test_payload_with_tools(self) -> None:
+        req = AIRequest(
+            messages=[Message(role=MessageRole.USER, content="Hi")],
+            tools=[ToolDefinition(name="search_knowledge", description="d", parameters={"type": "object"})],
+        )
+        payload = _build_payload(req, "gpt-4o", supports_json_schema=True, supports_json_object=True)
+        assert "tools" in payload
+        assert payload["tools"][0]["type"] == "function"
+        assert payload["tools"][0]["function"]["name"] == "search_knowledge"
+
+    def test_payload_serializes_tool_message(self) -> None:
+        req = AIRequest(
+            messages=[
+                Message(role=MessageRole.TOOL, content="{}", tool_call_id="call_1", name="search"),
+            ],
+        )
+        payload = _build_payload(req, "gpt-4o", supports_json_schema=True, supports_json_object=True)
+        m = payload["messages"][0]
+        assert m["role"] == "tool"
+        assert m["tool_call_id"] == "call_1"
+        assert m["name"] == "search"
+
 
 class TestParseChatResponse:
     def test_valid_response(self) -> None:
@@ -109,6 +131,25 @@ class TestParseChatResponse:
     def test_missing_content_raises(self) -> None:
         with pytest.raises(AIInvalidResponseError, match="no content"):
             _parse_chat_response({"choices": [{"message": {"role": "assistant"}}]})
+
+    def test_parse_tool_calls(self) -> None:
+        data = _make_response_json("")
+        data["choices"][0]["message"] = {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "search", "arguments": '{"query": "react"}'},
+                },
+            ],
+        }
+        resp = _parse_chat_response(data)
+        assert resp.content == ""
+        assert resp.tool_calls is not None
+        assert resp.tool_calls[0].name == "search"
+        assert resp.tool_calls[0].arguments == {"query": "react"}
 
 
 class TestErrorMapping:

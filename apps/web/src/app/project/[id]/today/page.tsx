@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { indexedDBRepository } from '@/storage/indexeddb';
 import { submitEvaluation } from '@/api/evaluations';
+import { buildContextBundle, buildSpecContext } from '@/domain/spec';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Plan } from '@doneai/contracts/local/project-schema';
 
@@ -28,6 +29,7 @@ export default function TodayPage() {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const { updateProject } = useProjectStore();
 
   const loadProject = useCallback(async () => {
@@ -66,6 +68,18 @@ export default function TodayPage() {
     }
   };
 
+  const handleCopyPrompt = async () => {
+    if (!project || !task) return;
+    const prompt = buildContextBundle(project.plan.productSpec, task);
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('Could not copy to clipboard.');
+    }
+  };
+
   const handleSubmit = async () => {
     if (!project || !task || !submissionText.trim() || submitting) return;
     setSubmitting(true);
@@ -87,9 +101,13 @@ export default function TodayPage() {
       }
 
       // Send to API for evaluation
-      const result = await submitEvaluation(task.id, {
-        type: task.submissionType,
-        content: submissionText,
+      const result = await submitEvaluation({
+        taskId: task.id,
+        submission: { type: task.submissionType, content: submissionText },
+        taskDescription: task.description,
+        acceptanceCriteria: task.acceptanceCriteria,
+        rubric: task.evaluationRubric,
+        specContext: project.plan.productSpec ? buildSpecContext(project.plan.productSpec) : undefined,
       });
 
       // Apply evaluation locally
@@ -229,6 +247,21 @@ export default function TodayPage() {
 
       {/* Actions */}
       <div className="glass-card p-6">
+        {/* Copy prompt bundle for a fresh AI-coder session */}
+        <div className="mb-5 rounded-lg border border-aurora-500/20 bg-aurora-500/5 p-4">
+          <h3 className="mb-2 text-xs font-semibold uppercase text-gray-500">Prompt for your AI coder</h3>
+          <p className="mb-3 text-xs text-gray-400">
+            Copy this self-contained prompt and paste it into a <span className="text-gray-200">new</span> AI-coder
+            session. It contains the spec context and this task&apos;s acceptance criteria so the AI stays in scope.
+          </p>
+          <button
+            onClick={handleCopyPrompt}
+            className="w-full rounded-lg border border-aurora-500/40 bg-aurora-500/10 px-6 py-3 text-sm font-medium text-aurora-300 hover:bg-aurora-500/20 disabled:opacity-50"
+          >
+            {copied ? '✓ Copied to clipboard' : 'Copy prompt'}
+          </button>
+        </div>
+
         {task.status === 'available' && (
           <button onClick={handleStart} className="w-full rounded-lg bg-aurora-600 px-6 py-3 text-sm font-medium text-white hover:bg-aurora-500">
             Start Task
@@ -244,10 +277,10 @@ export default function TodayPage() {
               onChange={(e) => setSubmissionText(e.target.value)}
               placeholder={
                 task.submissionType === 'code'
-                  ? 'Paste your code here...'
+                  ? "Paste your AI coder's output here..."
                   : task.submissionType === 'url'
                     ? 'Enter the public URL of your work...'
-                    : 'Describe what you accomplished...'
+                    : "Paste your AI coder's output here..."
               }
               aria-label="Your submission"
             />

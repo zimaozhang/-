@@ -4,7 +4,7 @@ This is NOT RAG. It is trusted application policy bundled with the application.
 """
 
 # Bump this when the context changes significantly
-PLANNING_CONTEXT_VERSION = "1.0.0"
+PLANNING_CONTEXT_VERSION = "1.1.0"
 
 PLANNING_CONTEXT = """
 ## DoneAI Planning Guidelines
@@ -16,6 +16,9 @@ PLANNING_CONTEXT = """
 - programming: building software (e.g. "Build a CLI tool", "Create a website")
 - personal_digital_project: organizing or building personal digital systems
 - general_planning: planning events, trips, projects (e.g. "Plan a conference trip")
+- vibe_coding: building a product with an AI coding tool from a vague idea (e.g. "Build a
+  habit-tracking app") — produces a PRD, data model, API contract, tech stack, and ordered
+  implementation tasks
 
 ### Unsupported Goals (must reject)
 - Medical diagnosis, treatment, or health advice

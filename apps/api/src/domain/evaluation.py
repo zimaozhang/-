@@ -3,21 +3,21 @@
 from __future__ import annotations
 
 from ..schemas.evaluation import EvaluationResult, EvaluationVerdict
-from ..schemas.plan import TaskNode
+from ..schemas.plan import EvaluationRubric, TaskNode
 from .errors import InvalidEvaluationResultError
 
 
-def validate_evaluation_consistency(
-    task: TaskNode,
+def validate_result_against_rubric(
+    rubric: EvaluationRubric,
     evaluation: EvaluationResult,
-    task_id: str,
 ) -> None:
-    """Validate that an evaluation result is internally consistent with the task rubric.
+    """Validate that an evaluation result is internally consistent with a rubric.
 
-    Raises InvalidEvaluationResult if the result cannot be accepted.
+    Pure and rubric-first: callers that only have a request-supplied rubric (the
+    real AI evaluator) can reuse this without a ``TaskNode``.
+
+    Raises InvalidEvaluationResultError if the result cannot be accepted.
     """
-    rubric = task.evaluation_rubric
-
     # 1. Score within range
     lo, hi = rubric.scoring_range
     if evaluation.overall_score < lo or evaluation.overall_score > hi:
@@ -68,3 +68,15 @@ def validate_evaluation_consistency(
         raise InvalidEvaluationResultError(
             f"Confidence {evaluation.confidence} outside [0, 1]"
         )
+
+
+def validate_evaluation_consistency(
+    task: TaskNode,
+    evaluation: EvaluationResult,
+    task_id: str,
+) -> None:
+    """Validate that an evaluation result is internally consistent with the task rubric.
+
+    Raises InvalidEvaluationResult if the result cannot be accepted.
+    """
+    validate_result_against_rubric(task.evaluation_rubric, evaluation)

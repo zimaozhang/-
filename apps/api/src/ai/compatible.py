@@ -26,17 +26,48 @@ from .errors import (
 from .models import (
     AIRequest,
     AIResponse,
+    Message,
+    MessageRole,
     ProviderCapabilities,
     TokenUsage,
+    ToolCall,
 )
 from .provider import AIProvider
+
+
+def _message_to_dict(m: Message) -> dict[str, Any]:
+    """Serialize a neutral Message into the OpenAI-compatible wire shape."""
+    if m.role == MessageRole.TOOL:
+        d: dict[str, Any] = {
+            "role": m.role.value,
+            "tool_call_id": m.tool_call_id,
+            "content": m.content or "",
+        }
+        if m.name is not None:
+            d["name"] = m.name
+        return d
+
+    d = {"role": m.role.value, "content": m.content or None}
+    if m.tool_calls:
+        d["tool_calls"] = [
+            {
+                "id": tc.id,
+                "type": "function",
+                "function": {
+                    "name": tc.name,
+                    "arguments": json.dumps(tc.arguments),
+                },
+            }
+            for tc in m.tool_calls
+        ]
+    return d
 
 
 def _build_payload(
     request: AIRequest, model: str, supports_json_schema: bool, supports_json_object: bool
 ) -> dict[str, Any]:
     """Build the JSON body for a chat completions request."""
-    messages = [{"role": m.role.value, "content": m.content} for m in request.messages]
+    messages = [_message_to_dict(m) for m in request.messages]
     payload: dict[str, Any] = {
         "model": model,
         "messages": messages,
@@ -45,6 +76,18 @@ def _build_payload(
         payload["max_tokens"] = request.max_tokens
     if request.temperature is not None:
         payload["temperature"] = request.temperature
+    if request.tools:
+        payload["tools"] = [
+            {
+                "type": "function",
+                "function": {
+                    "name": t.name,
+                    "description": t.description,
+                    "parameters": t.parameters,
+                },
+            }
+            for t in request.tools
+        ]
 
     if request.json_schema and supports_json_schema:
         payload["response_format"] = {
@@ -200,6 +243,30 @@ class OpenAICompatibleProvider(AIProvider):
         await self._client.aclose()
 
 
+def _parse_tool_calls(message: dict[str, Any]) -> list[ToolCall]:
+    """Parse the tool_calls array from an assistant message."""
+    calls: list[ToolCall] = []
+    for raw in message.get("tool_calls") or []:
+        fn = raw.get("function") or {}
+        arguments: dict[str, Any] = {}
+        raw_args = fn.get("arguments")
+        if isinstance(raw_args, str):
+            try:
+                arguments = json.loads(raw_args) if raw_args else {}
+            except json.JSONDecodeError:
+                arguments = {}
+        elif isinstance(raw_args, dict):
+            arguments = raw_args
+        calls.append(
+            ToolCall(
+                id=raw.get("id") or "",
+                name=fn.get("name") or "",
+                arguments=arguments,
+            )
+        )
+    return calls
+
+
 def _parse_chat_response(data: dict[str, Any]) -> AIResponse:
     """Parse an OpenAI-compatible chat completion response."""
     choices = data.get("choices", [])
@@ -211,13 +278,15 @@ def _parse_chat_response(data: dict[str, Any]) -> AIResponse:
         raise AIInvalidResponseError(message="Response choice has no message")
 
     content = message.get("content")
-    if content is None:
+    tool_calls = _parse_tool_calls(message)
+    if content is None and not tool_calls:
         raise AIInvalidResponseError(message="Response message has no content")
 
     return AIResponse(
-        content=str(content),
+        content=str(content) if content is not None else "",
         model=data.get("model", "unknown"),
         finish_reason=choices[0].get("finish_reason"),
         usage=_extract_usage(data),
         provider_request_id=data.get("id"),
+        tool_calls=tool_calls or None,
     )

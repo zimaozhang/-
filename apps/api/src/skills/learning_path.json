@@ -1,6 +1,7 @@
 {
   "name": "learning-path",
   "version": "1.0.0",
+  "category": "learning",
   "description": "通用学习目标分解：把'我想学X'转化为分阶段、可验收、带依赖的学习路径",
   "when_to_use": "目标是学习/掌握/入门/精通某个知识或技能时（编程、语言、学科、软技能等）",
   "params": {

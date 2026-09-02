@@ -17,6 +17,7 @@ class GoalCategory(StrEnum):
     PROGRAMMING = "programming"
     PERSONAL_DIGITAL_PROJECT = "personal_digital_project"
     GENERAL_PLANNING = "general_planning"
+    VIBE_CODING = "vibe_coding"
 
 
 class ExperienceLevel(StrEnum):
@@ -136,6 +137,72 @@ class DefinitionOfDone(BaseModel):
     )
 
 
+# ── Product spec (vibe coding) ────────────────────────────────
+
+
+class ProductFeature(BaseModel):
+    """A single feature in a product spec, prioritized MoSCoW-style."""
+
+    name: str = Field(min_length=1, description="Short feature name")
+    priority: str = Field(description="Priority: must | should | could | won't", examples=["must"])
+    description: str = Field(min_length=1, description="What the feature does")
+    acceptance_criteria: list[str] = Field(
+        default_factory=list, description="Verifiable acceptance criteria for this feature"
+    )
+
+
+class DataField(BaseModel):
+    """A single field on a data entity."""
+
+    name: str = Field(min_length=1, description="Field name")
+    type: str = Field(min_length=1, description="Field type, e.g. string / integer / boolean")
+    description: str = Field(default="", description="What the field stores")
+
+
+class DataEntity(BaseModel):
+    """A data entity (table/collection) in the product's data model."""
+
+    name: str = Field(min_length=1, description="Entity name, e.g. Transaction")
+    fields: list[DataField] = Field(min_length=1, description="Fields on this entity")
+    relationships: list[str] = Field(
+        default_factory=list, description="Relationships to other entities"
+    )
+
+
+class ApiEndpoint(BaseModel):
+    """A single endpoint in the product's API contract."""
+
+    method: str = Field(description="HTTP method", examples=["POST"])
+    path: str = Field(min_length=1, description="Endpoint path", examples=["/api/transactions"])
+    description: str = Field(min_length=1, description="What the endpoint does")
+    request: str | None = Field(default=None, description="Request body shape")
+    response: str | None = Field(default=None, description="Response body shape")
+
+
+class TechStack(BaseModel):
+    """Recommended technology stack with rationale."""
+
+    languages: list[str] = Field(default_factory=list, description="Languages/frameworks")
+    frontend: str | None = Field(default=None, description="Frontend stack")
+    backend: str | None = Field(default=None, description="Backend stack")
+    database: str | None = Field(default=None, description="Data store")
+    rationale: str = Field(default="", description="Why this stack fits the goal")
+
+
+class ProductSpec(BaseModel):
+    """A professional product/technical spec for a vibe-coding goal."""
+
+    problem_statement: str = Field(min_length=1, description="What the product does, one paragraph")
+    target_users: list[str] = Field(default_factory=list, description="Who the product is for")
+    core_user_flows: list[str] = Field(default_factory=list, description="Key user journeys")
+    features: list[ProductFeature] = Field(default_factory=list, description="Prioritized features")
+    data_model: list[DataEntity] = Field(default_factory=list, description="Entities and fields")
+    api_contract: list[ApiEndpoint] = Field(default_factory=list, description="API endpoints")
+    tech_stack: TechStack | None = Field(default=None, description="Recommended stack")
+    non_goals: list[str] = Field(default_factory=list, description="Explicit scope boundaries")
+    mvp_scope: str = Field(default="", description="What is in v1")
+
+
 # ── Rubric ───────────────────────────────────────────────────
 
 RUBRIC_WEIGHT_TOLERANCE: float = 0.001
@@ -242,6 +309,9 @@ class ProjectPlan(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     status: ProjectStatus = Field(default=ProjectStatus.DRAFT)
+    product_spec: ProductSpec | None = Field(
+        default=None, description="Product/technical spec when the goal is vibe coding"
+    )
 
     @model_validator(mode="after")
     def _validate_structure(self) -> "ProjectPlan":
@@ -341,3 +411,23 @@ class PlanResultResponse(BaseModel):
         default_factory=list,
         description="All knowledge sources cited in the plan",
     )
+
+
+class AnswerPlanRequest(BaseModel):
+    """Request to resume a paused plan job with the user's answer."""
+
+    answer: str = Field(
+        min_length=1,
+        max_length=2000,
+        description="The user's answer to the pending clarification question",
+        examples=["beginner"],
+    )
+
+    model_config = {"extra": "forbid"}
+
+
+class AnswerPlanResponse(BaseModel):
+    """Response when a paused plan job is resumed with the user's answer."""
+
+    job_id: str = Field(description="Job identifier", examples=["job_abc123"])
+    status: str = Field(default="resuming", description="New job status after accepting the answer")

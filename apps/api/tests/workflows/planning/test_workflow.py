@@ -127,3 +127,36 @@ class TestAIPlanningWorkflow:
 
         issues = validate_project_state(plan)
         assert not issues, f"Plan validation issues: {issues}"
+
+
+class TestResearchStage:
+    async def test_workflow_with_retriever(self, provider, plan_request) -> None:
+        async def _retriever(query, topic="", top_k=4):
+            return [
+                {
+                    "source_id": "s1",
+                    "chunk_id": "c1",
+                    "title": "Python",
+                    "url": "https://docs.python.org",
+                    "text": "Python basics",
+                },
+            ]
+
+        # normalize → research turn 1 (tool call) → research turn 2 (text) → planner → critic → finalizer
+        provider.add_custom_contents(_NORMALIZED)
+        provider.add_tool_call("search_knowledge", {"query": "python"})
+        provider.add_custom_contents("done")
+        provider.add_custom_contents(_PLANNER, _CRITIC, _FINALIZER)
+
+        workflow = AIPlanningWorkflow(provider=provider, retriever=_retriever, max_calls=8)
+        plan = await workflow.create_plan(plan_request, None)
+        assert plan is not None
+        assert len(plan.tasks) == 2
+        assert workflow.call_count == 6
+
+    async def test_workflow_without_retriever_skips_research(self, provider, plan_request) -> None:
+        _setup_all_stages(provider)
+        workflow = AIPlanningWorkflow(provider=provider)  # retriever defaults to None
+        plan = await workflow.create_plan(plan_request, None)
+        assert plan is not None
+        assert workflow.call_count == 4

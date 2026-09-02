@@ -1,22 +1,28 @@
-"""Bounded 6-stage AI planning workflow.
+"""Bounded AI planning workflow, orchestrated as a LangGraph ``StateGraph``.
 
-Stages: safety → normalize → plan → critique → finalize → assemble.
-Each stage is a single bounded AI call (except safety which may be 0 calls).
+Stages: safety → normalize → route skill → optional clarify (interrupt) →
+optional agent (tool use) → plan → critique → finalize → deterministic validate →
+assemble. When ``enable_clarification`` is on and a skill has params to ask, the
+run pauses with ``AwaitingUserInputError``; resume via ``resume_plan``.
+
+The orchestration now lives in :mod:`.graph` (a compiled ``StateGraph``); this
+class is a thin facade that keeps the ``create_plan(request, context) -> ProjectPlan``
+signature and wires up the provider / limits / retriever into the graph.
 """
 
 from __future__ import annotations
 
+import uuid
+
+from langgraph.types import Command
+
 from ...ai import AIProvider
 from ...schemas.plan import CreatePlanRequest, ProjectPlan
+from ...skills import get_registry
 from ..interfaces import WorkflowContext
-from .assembler import assemble_project_plan
 from .context import PLANNING_CONTEXT_VERSION
-from .critic import run_critic
-from .errors import PlanningError, SafetyRejectionError
-from .finalizer import run_finalizer
-from .normalizer import run_normalizer
-from .planner import run_planner
-from .safety import run_safety_guard
+from .errors import AwaitingUserInputError
+from .graph import build_planning_graph
 
 # ── Configurable defaults ─────────────────────────────────────
 
@@ -24,7 +30,8 @@ DEFAULT_MAX_STAGES = 5
 DEFAULT_MAX_TASKS = 30
 DEFAULT_MAX_MINUTES = 2400  # 40 hours
 DEFAULT_MAX_CRITERIA = 5
-DEFAULT_MAX_CALLS = 5
+# 需覆盖 agent 检索循环（最多 MAX_TOOL_ITERATIONS 次工具调用）+ normalize/spec/plan/critic/finalize 五阶段。
+DEFAULT_MAX_CALLS = 20
 
 
 class AIPlanningWorkflow:
@@ -40,6 +47,11 @@ class AIPlanningWorkflow:
         max_criteria: int = DEFAULT_MAX_CRITERIA,
         max_calls: int = DEFAULT_MAX_CALLS,
         context_version: str = PLANNING_CONTEXT_VERSION,
+        retriever=None,
+        web_search_fn=None,
+        answer_provider=None,
+        skill_registry=None,
+        enable_clarification: bool = False,
     ) -> None:
         self._provider = provider
         self._max_stages = max_stages
@@ -48,6 +60,24 @@ class AIPlanningWorkflow:
         self._max_criteria = max_criteria
         self._max_calls = max_calls
         self._context_version = context_version
+        self._retriever = retriever
+        self._web_search_fn = web_search_fn
+        self._answer_provider = answer_provider
+        self._enable_clarification = enable_clarification
+        self._skill_registry = skill_registry if skill_registry is not None else get_registry()
+        self._graph = build_planning_graph(
+            provider,
+            max_stages=max_stages,
+            max_tasks=max_tasks,
+            max_minutes=max_minutes,
+            max_criteria=max_criteria,
+            max_calls=max_calls,
+            retriever=retriever,
+            web_search_fn=web_search_fn,
+            skill_registry=self._skill_registry,
+            answer_provider=answer_provider,
+            enable_clarification=enable_clarification,
+        )
         self._call_count = 0
 
     @property
@@ -61,44 +91,65 @@ class AIPlanningWorkflow:
     ) -> ProjectPlan:
         goal = request.goal.goal
         constraints = request.goal.constraints.model_dump() if request.goal.constraints else None
-        calls = 0
+        thread_id = context.correlation_id if context and context.correlation_id else uuid.uuid4().hex
 
-        # Stage 1: Safety guard
-        decision = await run_safety_guard(goal, self._provider)
-        if decision.verdict in ("unsupported", "unsafe"):
-            raise SafetyRejectionError(decision.reason, code=decision.code)
-        # needs_safe_reframing and allowed proceed
-        if decision.verdict != "allowed":
-            pass  # reframing proceeds with the original goal for now
+        initial_state = {
+            "goal": goal,
+            "constraints": constraints,
+            "normalized": None,
+            "skill_context": "",
+            "evidence_context": "",
+            "clarify_questions": [],
+            "clarify_index": 0,
+            "clarifications": {},
+            "draft": None,
+            "critic": None,
+            "final_draft": None,
+            "validation_issues": [],
+            "product_spec": None,
+            "plan": None,
+            "calls": 0,
+        }
 
-        # Stage 2: Normalize
-        normalized = await run_normalizer(goal, constraints, self._provider)
-        calls += 1
-
-        # Stage 3: Plan
-        planner_output = await run_planner(
-            normalized, constraints,
-            self._max_stages, self._max_tasks, self._max_minutes, self._max_criteria,
-            self._provider,
+        result = await self._graph.ainvoke(
+            initial_state,
+            config={"configurable": {"thread_id": thread_id}},
         )
-        calls += 1
+        self._raise_if_interrupted(result, thread_id)
+        self._call_count = result.get("calls", 0)
+        return result["plan"]
 
-        # Stage 4: Critique
-        critic_output = await run_critic(goal, planner_output.draft, self._provider)
-        calls += 1
+    async def resume_plan(self, thread_id: str, answer: str) -> ProjectPlan:
+        """Resume a paused run with the user's answer to the pending question.
 
-        # Stage 5: Finalize
-        final_output = await run_finalizer(goal, planner_output.draft, critic_output, self._provider)
-        calls += 1
-        self._call_count = calls
+        ``LangGraph``'s ``interrupt()`` returns the resume value in place, so the
+        graph continues from the ``clarify`` node it paused at. If more questions
+        remain, this raises ``AwaitingUserInputError`` again (with the same
+        ``thread_id``); otherwise it returns the finished plan.
+        """
+        result = await self._graph.ainvoke(
+            Command(resume=answer),
+            config={"configurable": {"thread_id": thread_id}},
+        )
+        self._raise_if_interrupted(result, thread_id)
+        self._call_count = result.get("calls", 0)
+        return result["plan"]
 
-        if calls > self._max_calls:
-            raise PlanningError(
-                code="CALL_BUDGET_EXCEEDED",
-                message=f"Planning used {calls} calls, exceeding budget of {self._max_calls}",
-                stage="workflow",
-            )
+    @staticmethod
+    def _raise_if_interrupted(result: dict, thread_id: str) -> None:
+        """Turn a paused run (``ainvoke`` returns ``__interrupt__``) into a typed error.
 
-        # Stage 6: Assemble (deterministic, no AI call)
-        plan = assemble_project_plan(normalized, final_output.draft, goal)
-        return plan
+        LangGraph does NOT raise on ``interrupt()`` — it returns state carrying a
+        ``__interrupt__`` list. We surface the first pending question so the caller
+        can render it and resume via ``resume_plan``.
+        """
+        interrupts = result.get("__interrupt__")
+        if not interrupts:
+            return
+        value = interrupts[0].value
+        raise AwaitingUserInputError(
+            thread_id=thread_id,
+            question=value.get("question", ""),
+            options=value.get("options") or [],
+            param_key=value.get("param_key", ""),
+        )

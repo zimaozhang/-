@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
+from .plan import EvaluationRubric
+
 
 class SubmissionType(StrEnum):
     """Type of submission."""
@@ -80,10 +82,28 @@ SubmissionUnion = Annotated[
 
 
 class EvaluationRequest(BaseModel):
-    """Request to evaluate a task submission."""
+    """Request to evaluate a task submission.
+
+    The server is stateless, so the client must send what to judge against:
+    the task description, acceptance criteria, and rubric (plus an optional
+    product-spec slice for vibe-coding tasks). These fields are optional so the
+    existing fake evaluator and older clients remain valid.
+    """
 
     task_id: str = Field(min_length=1, description="Task being evaluated", examples=["task_1"])
     submission: SubmissionUnion = Field(description="User's submission to evaluate")
+    task_description: str | None = Field(
+        default=None, max_length=2000, description="What the task asked the user to produce"
+    )
+    acceptance_criteria: list[str] = Field(
+        default_factory=list, description="Verifiable acceptance criteria to judge against"
+    )
+    rubric: EvaluationRubric | None = Field(
+        default=None, description="Scoring rubric; when present the result must match it"
+    )
+    spec_context: str | None = Field(
+        default=None, max_length=20000, description="Product/technical spec slice relevant to this task"
+    )
 
     model_config = {"extra": "forbid"}
 

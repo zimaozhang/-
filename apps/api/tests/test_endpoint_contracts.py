@@ -82,6 +82,26 @@ class TestJobResultEndpoint:
 
 
 @pytest.mark.asyncio
+class TestAnswerJobEndpoint:
+    async def test_answer_unknown_job_returns_404(self, client: AsyncClient) -> None:
+        response = await client.post(
+            "/api/v1/jobs/nonexistent/answer",
+            json={"answer": "beginner"},
+        )
+        assert response.status_code == 404
+
+    async def test_answer_non_awaiting_job_returns_409(self, client: AsyncClient) -> None:
+        # Fake mode never pauses, so a plan job is never AWAITING_INPUT → 409.
+        r = await client.post("/api/v1/plans", json={"goal": {"goal": "Test"}})
+        job_id = r.json()["job_id"]
+        response = await client.post(
+            f"/api/v1/jobs/{job_id}/answer",
+            json={"answer": "beginner"},
+        )
+        assert response.status_code == 409
+
+
+@pytest.mark.asyncio
 class TestEvaluationEndpoint:
     async def test_post_evaluations_returns_200(self, client: AsyncClient) -> None:
         response = await client.post(
@@ -103,7 +123,10 @@ class TestEvaluationEndpoint:
         )
         data = response.json()
         assert "evaluation_id" in data
-        assert data["result"]["verdict"] == "pass"
+        assert "result" in data
+        # Verdict is provider-dependent (fake → "pass"; real AI may pass/revise/skip).
+        assert data["result"]["verdict"] in {"pass", "revise", "skip"}
+        assert "overall_score" in data["result"]
 
 
 @pytest.mark.asyncio
@@ -218,6 +241,7 @@ class TestOperationIdStability:
             "create_plan",
             "stream_job_events",
             "get_job_result",
+            "answer_plan_job",
             "evaluate_submission",
             "request_replan",
             "ingest_knowledge",

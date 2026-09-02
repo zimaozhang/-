@@ -11,6 +11,7 @@ from typing import Any
 class JobStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
+    AWAITING_INPUT = "awaiting_input"
     COMPLETED = "completed"
     FAILED = "failed"
 
@@ -34,6 +35,8 @@ class JobRecord:
     result: Any = None
     error: dict[str, Any] | None = None
     ttl_seconds: int = 3600
+    # LangGraph thread id, set when a clarify node pauses the run; used to resume.
+    thread_id: str | None = None
 
     def add_event(self, event_type: str, message: str = "", data: dict[str, Any] | None = None) -> JobEvent:
         event = JobEvent(

@@ -3,13 +3,13 @@
 import asyncio
 import json
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import StreamingResponse
 
 from ..jobs.events import build_sse_event
 from ..jobs.models import JobStatus
 from ..schemas.common import ApiErrorCode, ApiErrorDetail, ApiErrorResponse
-from ..schemas.plan import PlanResultResponse
+from ..schemas.plan import AnswerPlanRequest, AnswerPlanResponse, PlanResultResponse
 
 router = APIRouter(prefix="/api/v1", tags=["jobs"])
 
@@ -21,7 +21,8 @@ router = APIRouter(prefix="/api/v1", tags=["jobs"])
     description=(
         "Server-Sent Events stream for job progress.\n\n"
         "Allowed event names: `job_accepted`, `job_started`, `agent_started`, "
-        "`agent_completed`, `validation_started`, `job_completed`, `job_failed`.\n\n"
+        "`agent_completed`, `validation_started`, `awaiting_input`, `job_resumed`, "
+        "`job_completed`, `job_failed`.\n\n"
         "Chain-of-thought, hidden reasoning, raw prompts, and full model output "
         "are never exposed through this stream."
     ),
@@ -114,7 +115,7 @@ async def get_job_result(job_id: str, request: Request):
             status_code=404,
         )
 
-    if job.status in (JobStatus.PENDING, JobStatus.RUNNING):
+    if job.status in (JobStatus.PENDING, JobStatus.RUNNING, JobStatus.AWAITING_INPUT):
         return Response(
             content=ApiErrorResponse(
                 error=ApiErrorDetail(
@@ -145,3 +146,59 @@ async def get_job_result(job_id: str, request: Request):
         status="completed",
         plan=job.result,
     )
+
+
+@router.post(
+    "/jobs/{job_id}/answer",
+    response_model=AnswerPlanResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Answer a pending clarification question",
+    description=(
+        "Resume a plan job that paused waiting for user clarification. "
+        "The body carries the user's answer to the pending question; the job "
+        "continues in the background and its progress streams as usual.\n\n"
+        "Use the `awaiting_input` SSE event (emitted when the job pauses) to "
+        "learn the pending question and its options before answering."
+    ),
+    responses={
+        202: {"description": "Answer accepted, job resuming", "model": AnswerPlanResponse},
+        404: {"description": "Job not found", "model": ApiErrorResponse},
+        409: {"description": "Job not awaiting input", "model": ApiErrorResponse},
+        501: {"description": "Not yet implemented", "model": ApiErrorResponse},
+    },
+    operation_id="answer_plan_job",
+)
+async def answer_plan_job(job_id: str, body: AnswerPlanRequest, request: Request):
+    """Resume a paused job with the user's answer."""
+    store = request.app.state.job_store
+    runner = request.app.state.job_runner
+
+    job = await store.get(job_id)
+    if job is None:
+        return Response(
+            content=ApiErrorResponse(
+                error=ApiErrorDetail(
+                    code=ApiErrorCode.NOT_FOUND,
+                    message=f"Job '{job_id}' not found.",
+                    retryable=False,
+                )
+            ).model_dump_json(),
+            media_type="application/json",
+            status_code=404,
+        )
+
+    if job.status != JobStatus.AWAITING_INPUT:
+        return Response(
+            content=ApiErrorResponse(
+                error=ApiErrorDetail(
+                    code=ApiErrorCode.JOB_NOT_READY,
+                    message=f"Job '{job_id}' is {job.status.value}, not awaiting input.",
+                    retryable=False,
+                )
+            ).model_dump_json(),
+            media_type="application/json",
+            status_code=409,
+        )
+
+    await runner.resume_plan_job(job_id, body.answer)
+    return AnswerPlanResponse(job_id=job_id, status="resuming")
